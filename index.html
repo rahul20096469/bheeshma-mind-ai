@@ -142,42 +142,46 @@ const LIVE={ok:false,msg:"जाँच नहीं हुई",q:{},h:{},t:null}
 const GSYM={NIFTY50:"NIFTY",BANKNIFTY:"BANKNIFTY"};
 const num=x=>{x=+x;return isFinite(x)?x:null};
 const FT="fyt";
-const getT=()=>{try{return localStorage.getItem(FT)||""}catch(e){return ""}};
-const setT=t=>{try{localStorage.setItem(FT,t)}catch(e){}};
+const FTX="fyt_exp";
+const nextExp=()=>{const n=new Date(Date.now()+19800000);let e=Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate(),6,30)-19800000;if(Date.now()>=e)e+=864e5;return e};
+const rawT=()=>{try{return localStorage.getItem(FT)||""}catch(e){return ""}};
+const expT=()=>{try{return +localStorage.getItem(FTX)||0}catch(e){return 0}};
+const getT=()=>{const t=rawT();if(!t)return"";const e=expT();return e&&Date.now()>=e?"":t};
+const setT=t=>{try{if(t){localStorage.setItem(FT,t);localStorage.setItem(FTX,String(nextExp()))}else{localStorage.removeItem(FT);localStorage.removeItem(FTX)}}catch(e){}};
 const fyName=s=>s==="NIFTY50"?"NSE:NIFTY50-INDEX":s==="BANKNIFTY"?"NSE:NIFTYBANK-INDEX":"NSE:"+s+"-EQ";
 async function fyAuthFromUrl(){const c=new URLSearchParams(location.search).get("auth_code");if(!c)return;try{history.replaceState(null,"",location.pathname)}catch(e){}
   try{const r=await fetch(WORKER+"/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({auth_code:c})});const j=await r.json();if(j.token)setT(j.token);else LIVE.err="लॉगिन पूरा नहीं हुआ: "+String(j.error).slice(0,80)}catch(e){LIVE.err="वर्कर से जुड़ नहीं पाया"}}
 async function loadLive(){
   LIVE.ok=false;LIVE.err="";LIVE.herr="";LIVE.msg="जाँच हो रही है...";paintStatus();
   await fyAuthFromUrl();const t=getT();
-  if(!t){LIVE.msg="DEMO: "+(LIVE.err||"फायर्स लॉगिन बाकी (होम पर बटन दबाएँ)");LIVE.t=new Date();paintStatus();return}
+  if(!t){LIVE.msg="LOGIN REQUIRED: "+(tokenState()==="EXPIRED"?"टोकन सुबह 6:30 IST पर खत्म हो गया":(LIVE.err||"फायर्स लॉगिन बाकी"));LIVE.t=new Date();paintStatus();if(cur==="home")repaint();return}
   ST.g("wl",[]).forEach(ensureU);
   const ind=U.filter(u=>u[2]==="India").map(u=>u[0]).concat(ST.g("wl",[]).filter(x=>!U.some(u=>u[0]===x))).slice(0,50),H={"X-Fy-Token":t};
-  const{j}=await fyReq("/quotes?symbols="+ind.join(","),H);
-  if(j.s!=="ok"||!j.d){if([-8,-15,-16,-17].includes(j.code))setT("");LIVE.msg="DEMO: Fyers API: "+String(j.message||"टोकन खत्म, फिर लॉगिन करें").slice(0,90);LIVE.t=new Date();paintStatus();return}
+  const{status:qs,j}=await fyReq("/quotes?symbols="+ind.join(","),H);
+  if(j.s!=="ok"||!j.d){const kk=apiKind(qs,j);if(kk==="AUTH")setT("");LIVE.msg="API ERROR ("+kk+"): "+String(j.message||j.error||"टोकन खत्म, फिर लॉगिन करें").slice(0,90);LIVE.t=new Date();paintStatus();if(kk!=="AUTH")schedRetry();if(cur==="home")repaint();return}
   let n=0;j.d.forEach(x=>{const k=ind.find(s=>fyName(s)===x.n);if(k&&x.s==="ok"&&x.v){LIVE.q[k]={p:+x.v.lp,ch:+x.v.chp,v:+x.v.volume,pc:null,o:+x.v.open_price,h:+x.v.high_price,l:+x.v.low_price,tt:+x.v.tt,t:new Date(),vts:Date.now()};n++}});
-  LIVE.ok=n>0;LIVE.t=new Date();LIVE.msg=n>0?"LIVE (फायर्स): "+n+" भारतीय सिंबल, कैंडल लाए जा रहे हैं…":"DEMO: फायर्स से भाव नहीं मिले";paintStatus();if(typeof cur!=="undefined"&&cur==="home")repaint();
+  LIVE.ok=n>0;if(n>0){rtry=0;API.skip=0}LIVE.t=new Date();LIVE.msg=n>0?"FYERS: "+n+" भारतीय सिंबल के भाव मिले, कैंडल लाए जा रहे हैं…":"API ERROR: फायर्स से इन सिंबल का भाव नहीं मिला";paintStatus();if(typeof cur!=="undefined"&&cur==="home")repaint();
   for(const k of Object.keys(LIVE.q)){if(LIVE.h[k])continue;const h=await getHist(k,H);if(h.cs){const v=checkBars(h.cs);if(v.err){VERR[k]=v.err;LIVE.herr=k+": "+v.err}else{VERR[k]="";LIVE.h[k]=v.bars}}else LIVE.herr=k+": "+h.err}
-  LIVE.msg=n>0?"LIVE (फायर्स): "+n+" भारतीय सिंबल, "+Object.keys(LIVE.h).length+" में असली कैंडल"+(LIVE.herr?" · कैंडल एरर → "+LIVE.herr:""):LIVE.msg;
+  LIVE.msg=n>0?"FYERS: "+n+" भारतीय सिंबल, "+Object.keys(LIVE.h).length+" में असली कैंडल"+(LIVE.herr?" · कैंडल एरर → "+LIVE.herr:""):LIVE.msg;
   LIVE.t=new Date();paintStatus();if(typeof cur!=="undefined"&&cur!=="stock"&&cur!=="assist")go(cur);
 }
-function paintStatus(){
-  const b=document.querySelector(".demo");if(b){b.textContent=LIVE.ok?"LIVE (भारत) + DEMO (बाकी)":"DEMO DATA";b.style.color=LIVE.ok?"var(--up)":"var(--dn)";b.style.borderColor=LIVE.ok?"var(--up)":"var(--dn)"}
-  const f=document.getElementById("ft");if(f)f.textContent="डेटा स्रोत: "+LIVE.msg+" · बाकी बाज़ार: सिमुलेटेड DEMO · भाव अंतिम बार लाया गया (IST): "+(LIVE.t||new Date()).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" · कोई निवेश सलाह नहीं";
+loadLive=(f0=>async function(){if(loadingNow)return;loadingNow=true;LIVE.loading=true;paintStatus();try{await f0()}finally{loadingNow=false;LIVE.loading=false;paintStatus();if(typeof cur!=="undefined"&&cur==="home")repaint()}})(loadLive);
+function paintStatus(){const ps=pillState(),b=document.querySelector(".demo");if(b){b.textContent=ps.text;b.style.color=ps.col;b.style.borderColor=ps.col}
+  const f2=document.getElementById("ft");if(f2){const mk=ps.mk;f2.textContent="बाज़ार (NSE): "+mk.label+" ("+mk.reason+") · डेटा: "+ps.text.split(" · ")[1]+" · स्रोत: FYERS (NSE शेयर/इंडेक्स), बाकी बाज़ार: DEMO · भाव अंतिम बार लाया गया (IST): "+(LIVE.t?LIVE.t.toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}):"—")+(ps.detail?" · "+ps.detail:"")+" · कोई निवेश सलाह नहीं"}
 }
 window.refreshLive=loadLive;
 /* ===== v3: dashboard, reel scanner, indicator charts, chat ===== */
 const esc=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;");
 const sp=(v,w,h,c)=>{const mn=Math.min(...v),mx=Math.max(...v),y=x=>h-2-(x-mn)/(mx-mn||1)*(h-4);return`<svg viewBox="0 0 ${w} ${h}" style="height:${h}px"><polyline fill="none" stroke="${c}" stroke-width="1.6" points="${v.map((x,i)=>`${i/(v.length-1)*w},${y(x)}`).join(" ")}"/></svg>`};
-function row(u){const d=data(u[0]),n=d.length-1,L=LIVE.q[u[0]],ch=L&&isFinite(L.ch)?L.ch:(d[n].c/d[n-1].c-1)*100;return{u,p:d[n].c,ch,d,live:!!L}}
+function row(u){const d=data(u[0]),n=d.length-1,L=LIVE.q[u[0]],ch=L&&isFinite(L.ch)?L.ch:(d[n].c/d[n-1].c-1)*100;return{u,p:L&&isFinite(L.p)?L.p:d[n].c,ch,d,live:!!L}}
 const ALL=()=>U.map(row);
 V.home=()=>{const A=ALL(),idx=A.filter(x=>["NIFTY50","BANKNIFTY","NIKKEI","GOLD"].includes(x.u[0])),g=[...A].sort((a,b)=>b.ch-a.ch),mx=Math.max(...A.map(x=>Math.abs(x.ch)),.1);
 const bar=x=>`<div class="r" style="align-items:center;margin-bottom:6px;flex-wrap:nowrap"><span style="flex:0 0 92px">${x.u[0]}</span><div style="flex:1;background:var(--ln);height:8px;border-radius:9px;overflow:hidden"><div style="width:${Math.abs(x.ch)/mx*100}%;height:100%;background:${x.ch>=0?'var(--up)':'var(--dn)'}"></div></div><span style="flex:0 0 64px;text-align:right">${pc(x.ch)}</span></div>`;
-return`<h2>डैशबोर्ड</h2><div class="g">${idx.map(x=>`<div class="c"><div class="k">${x.u[1]} · <b>${x.live?"LIVE":"DEMO"}</b></div><div class="v">${x.u[4]}${f(x.p)}</div>${pc(x.ch)}${sp(x.d.slice(-40).map(k=>k.c),120,34,x.ch>=0?"#2fc9a0":"#f2557a")}</div>`).join("")}</div><div class="g"><div class="c"><h3>टॉप गेनर्स</h3>${g.slice(0,5).map(bar).join("")}</div><div class="c"><h3>टॉप लूज़र्स</h3>${g.slice(-5).reverse().map(bar).join("")}</div></div><button class="b" onclick="refreshLive()">लाइव भाव ताज़ा करें</button> <a class="b" style="display:inline-block;text-decoration:none" href="${WORKER}/login">फायर्स लॉगिन (रोज़ एक बार)</a><p class="note">LIVE तभी लिखा आता है जब फायर्स से भाव मिलें, वरना DEMO।</p>`};
+return`<h2>डैशबोर्ड</h2><div class="g">${idx.map(x=>`<div class="c"><div class="k">${x.u[1]} · ${tg(x.u[0])}</div><div class="v">${x.u[4]}${f(x.p)}</div>${pc(x.ch)}${sp(x.d.slice(-40).map(k=>k.c),120,34,x.ch>=0?"#2fc9a0":"#f2557a")}</div>`).join("")}</div><div class="g"><div class="c"><h3>टॉप गेनर्स</h3>${g.slice(0,5).map(bar).join("")}</div><div class="c"><h3>टॉप लूज़र्स</h3>${g.slice(-5).reverse().map(bar).join("")}</div></div><button class="b" onclick="refreshLive()">लाइव भाव ताज़ा करें</button> <a class="b" style="display:inline-block;text-decoration:none" href="${WORKER}/login">फायर्स लॉगिन (रोज़ एक बार)</a><p class="note">LIVE तभी लिखा आता है जब फायर्स से भाव मिलें, वरना DEMO।</p>`};
 const oldSc=V.scanner;
 V.scanner=()=>{const A=ALL().filter(x=>flt==="All"||x.u[2]===flt),n=A.length||1,up=A.filter(x=>x.ch>=0).length,dn=A.length-up,s=[...A].sort((a,b)=>b.ch-a.ch),H=330;
 const lane=(arr,y0,col)=>arr.map((x,i)=>{const y=y0+i*28+14;return`<path d="M184 ${H/2} C 300 ${H/2},300 ${y},400 ${y}" fill="none" stroke="${col}" stroke-width="1.6" opacity=".7"/><rect x="400" y="${y-12}" width="170" height="24" rx="5" fill="${col}" fill-opacity=".18" stroke="${col}"/><text x="408" y="${y+5}" fill="#e8ecf4" font-size="12">${x.u[0]}  ${x.ch>=0?'+':''}${f(x.ch)}%</text>`}).join("");
-const fl=`<div class="c"><svg viewBox="0 0 580 ${H}" style="height:auto"><text x="10" y="40" fill="#2fc9a0" font-size="12">▲ BULLISH</text><text x="10" y="78" fill="#2fc9a0" font-size="34" font-weight="700">${up}</text><text x="10" y="${H-50}" fill="#f2557a" font-size="12">▼ BEARISH</text><text x="10" y="${H-14}" fill="#f2557a" font-size="34" font-weight="700">${dn}</text><rect x="170" y="10" width="14" height="${Math.max(2,(H-20)*up/n-3)}" fill="#2fc9a0"/><rect x="170" y="${10+(H-20)*up/n}" width="14" height="${Math.max(2,(H-20)*dn/n-3)}" fill="#f2557a"/>${lane(s.slice(0,5),0,"#2fc9a0")}${lane(s.slice(-5).reverse(),H-150,"#f2557a")}</svg><div class="note">${LIVE.ok?"भारतीय शेयर LIVE, बाकी DEMO":"सारा डेटा DEMO"}</div></div>`;
+const fl=`<div class="c"><svg viewBox="0 0 580 ${H}" style="height:auto"><text x="10" y="40" fill="#2fc9a0" font-size="12">▲ BULLISH</text><text x="10" y="78" fill="#2fc9a0" font-size="34" font-weight="700">${up}</text><text x="10" y="${H-50}" fill="#f2557a" font-size="12">▼ BEARISH</text><text x="10" y="${H-14}" fill="#f2557a" font-size="34" font-weight="700">${dn}</text><rect x="170" y="10" width="14" height="${Math.max(2,(H-20)*up/n-3)}" fill="#2fc9a0"/><rect x="170" y="${10+(H-20)*up/n}" width="14" height="${Math.max(2,(H-20)*dn/n-3)}" fill="#f2557a"/>${lane(s.slice(0,5),0,"#2fc9a0")}${lane(s.slice(-5).reverse(),H-150,"#f2557a")}</svg><div class="note">${pillState().text} · बाकी बाज़ार DEMO</div></div>`;
 const o=oldSc(),i=o.indexOf("<h3>");return o.slice(0,i)+fl+o.slice(i)};
 let IND=ST.g("ind",{rsi:1,macd:1,vol:1,sto:1});
 const ln=(v,mn,mx,h,c)=>`<polyline fill="none" stroke="${c}" stroke-width="1.5" points="${v.map((x,i)=>`${i/(v.length-1)*700},${h-(x-mn)/(mx-mn||1)*h}`).join(" ")}"/>`;
@@ -213,19 +217,21 @@ window.openSym=s=>{go("analysis");$("#q").value=s;runA()};
 let TAB="watch";
 V.home=()=>{const A=ALL(),isIx=x=>["NIFTY50","BANKNIFTY"].includes(x.u[0]),ix=A.filter(x=>["NIFTY50","BANKNIFTY","NIKKEI","GOLD"].includes(x.u[0])),
 L={watch:wlRows(A,isIx),gain:[...A].sort((a,b)=>b.ch-a.ch),lose:[...A].sort((a,b)=>a.ch-b.ch),act:[...A].sort((a,b)=>b.d[b.d.length-1].v-a.d[a.d.length-1].v)},
-rw=x=>`<div class="row" onclick="openSym('${x.u[0]}')"><div style="min-width:0"><b>${x.u[0]}</b><div class="note">${x.u[1]} · ${x.live?"LIVE":"DEMO"}</div></div><div style="width:64px">${x.d?sp(x.d.slice(-30).map(k=>k.c),64,26,x.ch>=0?"#2fc9a0":"#f2557a"):""}</div><div style="text-align:right"><b>${x.u[4]}${f(x.p)}</b><div>${pc(x.ch)}</div></div></div>`,
+rw=x=>`<div class="row" onclick="openSym('${x.u[0]}')"><div style="min-width:0"><b>${x.u[0]}</b><div class="note">${x.u[1]} · ${tg(x.u[0])}</div></div><div style="width:64px">${x.d?sp(x.d.slice(-30).map(k=>k.c),64,26,x.ch>=0?"#2fc9a0":"#f2557a"):""}</div><div style="text-align:right"><b>${x.u[4]}${f(x.p)}</b><div>${pc(x.ch)}</div></div></div>`,
 tb=[["watch","वॉचलिस्ट"],["gain","टॉप गेनर्स"],["lose","टॉप लूज़र्स"],["act","एक्टिव"]];
-return`<input id="hq" placeholder="🔍 कोई भी NSE शेयर खोजें (नाम या सिंबल)" value="${esc(SQ)}" oninput="doSearch(this.value,'hs')" style="margin-bottom:8px"><div class="c" id="hs" style="padding:0 12px;${SQ.trim()?"":"display:none"}">${srHtml(SQ)}</div><div class="note" style="margin-bottom:8px">${mktOpen()?"🟢 बाज़ार चालू · हर 20 सेकंड में अपने आप ताज़ा":"⚪ बाज़ार बंद · आख़िरी भाव"}${LIVE.t?" · भाव अंतिम बार लाया गया (IST): "+LIVE.t.toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"}):""}</div>
-<div class="ix">${ix.map(x=>`<div class="c" onclick="openSym('${x.u[0]}')" style="cursor:pointer"><div class="k">${x.u[1]} · <b>${x.live?"LIVE":"DEMO"}</b></div><div class="v">${x.u[4]}${f(x.p)}</div>${pc(x.ch)}${sp(x.d.slice(-40).map(k=>k.c),120,30,x.ch>=0?"#2fc9a0":"#f2557a")}</div>`).join("")}</div>
+return`<input id="hq" placeholder="🔍 कोई भी NSE शेयर खोजें (नाम या सिंबल)" value="${esc(SQ)}" oninput="doSearch(this.value,'hs')" style="margin-bottom:8px"><div class="c" id="hs" style="padding:0 12px;${SQ.trim()?"":"display:none"}">${srHtml(SQ)}</div>${statusCard()}
+<div class="ix">${ix.map(x=>`<div class="c" onclick="openSym('${x.u[0]}')" style="cursor:pointer"><div class="k">${x.u[1]} · ${tg(x.u[0])}</div><div class="v">${x.u[4]}${f(x.p)}</div>${pc(x.ch)}${sp(x.d.slice(-40).map(k=>k.c),120,30,x.ch>=0?"#2fc9a0":"#f2557a")}</div>`).join("")}</div>
 <div class="tabs">${tb.map(t=>`<button class="${t[0]===TAB?"on":""}" onclick="TAB='${t[0]}';repaint()">${t[1]}</button>`).join("")}</div>
 <div class="c" style="padding:4px 12px">${L[TAB].map(rw).join("")}</div>
 <div class="note">किसी भी शेयर या इंडेक्स पर दबाइए, उसका कैंडल चार्ट खुलेगा।</div>
-${!getT()||!LIVE.ok?`<p><a class="b" style="display:inline-block;text-decoration:none" href="${WORKER}/login">फायर्स लॉगिन (रोज़ एक बार)</a></p><p class="note">${esc(LIVE.msg)}</p>`:""}`};
+`};
 let pbusy=false;
-async function pollQuotes(){if(pbusy||document.hidden||!getT()||!LIVE.ok||!mktOpen()||FYQ.block>Date.now())return;pbusy=true;
-  try{const ks=Object.keys(LIVE.q).slice(0,50),{j}=await fyReq("/quotes?symbols="+ks.join(","),{"X-Fy-Token":getT()});
-    if(j.s==="ok"&&j.d){j.d.forEach(x=>{const k=ks.find(s=>fyName(s)===x.n);if(k&&x.s==="ok"&&x.v){const Q=LIVE.q[k];if(+x.v.volume!==Q.v)Q.vts=Date.now();Q.p=+x.v.lp;Q.ch=+x.v.chp;Q.v=+x.v.volume;Q.o=+x.v.open_price;Q.h=+x.v.high_price;Q.l=+x.v.low_price;Q.tt=+x.v.tt;Q.t=new Date()}});
-      LIVE.t=new Date();paintStatus();if((cur==="home"&&!SQ.trim())||cur==="scanner")repaint();else if(cur==="stock"&&SEL&&LIVE.q[SEL]){const e=document.getElementById("sp");if(e)e.innerHTML=priceHtml(SEL)}}}catch(e){}pbusy=false}
+async function pollQuotes(){const mk=mkState("NSE");if(pbusy||document.hidden||!getT()||!Object.keys(LIVE.q).length||!(mk.st==="OPEN"||mk.st==="SPECIAL"||mk.st==="CAS")||blockLeft()>0)return;
+  if(API.errStreak>0&&++API.skip<Math.min(Math.pow(2,API.errStreak),16))return;API.skip=0;pbusy=true;
+  try{const ks=Object.keys(LIVE.q).slice(0,50),{status:ps,j}=await fyReq("/quotes?symbols="+ks.join(","),{"X-Fy-Token":getT()});
+    if(j.s==="ok"&&j.d){j.d.forEach(x=>{const k=ks.find(s=>fyName(s)===x.n);if(k&&x.s==="ok"&&x.v){const Q=LIVE.q[k];if(+x.v.volume!==Q.v){Q.vts=Date.now();if(Q.v!=null)Q.vmoved=true}Q.p=+x.v.lp;Q.ch=+x.v.chp;Q.v=+x.v.volume;Q.o=+x.v.open_price;Q.h=+x.v.high_price;Q.l=+x.v.low_price;Q.tt=+x.v.tt;Q.t=new Date()}});LIVE.t=new Date()}
+    else if(apiKind(ps,j)==="AUTH")setT("");
+    paintStatus();if((cur==="home"&&!SQ.trim())||cur==="scanner")repaint();else if(cur==="stock"&&SEL&&LIVE.q[SEL]){const e=document.getElementById("sp");if(e)e.innerHTML=priceHtml(SEL)}else if(cur==="diag")repaint()}catch(e){}pbusy=false}
 setInterval(pollQuotes,20000);
 /* ===== v5: search any NSE stock, stock page, AI Full Analysis ===== */
 const NSE=("RELIANCE|Reliance Industries;TCS|Tata Consultancy Services;HDFCBANK|HDFC Bank;INFY|Infosys;ICICIBANK|ICICI Bank;SBIN|State Bank of India;BHARTIARTL|Bharti Airtel;ITC|ITC;LT|Larsen & Toubro;KOTAKBANK|Kotak Mahindra Bank;AXISBANK|Axis Bank;HINDUNILVR|Hindustan Unilever;BAJFINANCE|Bajaj Finance;MARUTI|Maruti Suzuki;SUNPHARMA|Sun Pharma;TITAN|Titan;ASIANPAINT|Asian Paints;ULTRACEMCO|UltraTech Cement;NESTLEIND|Nestle India;WIPRO|Wipro;HCLTECH|HCL Technologies;TECHM|Tech Mahindra;POWERGRID|Power Grid;NTPC|NTPC;ONGC|ONGC;COALINDIA|Coal India;TATASTEEL|Tata Steel;JSWSTEEL|JSW Steel;ADANIENT|Adani Enterprises;ADANIPORTS|Adani Ports;M&M|Mahindra & Mahindra;BAJAJFINSV|Bajaj Finserv;DRREDDY|Dr Reddys Labs;CIPLA|Cipla;EICHERMOT|Eicher Motors;HEROMOTOCO|Hero MotoCorp;BRITANNIA|Britannia;GRASIM|Grasim;HINDALCO|Hindalco;INDUSINDBK|IndusInd Bank;APOLLOHOSP|Apollo Hospitals;DIVISLAB|Divis Labs;TATACONSUM|Tata Consumer;BPCL|BPCL;SBILIFE|SBI Life;HDFCLIFE|HDFC Life;SHRIRAMFIN|Shriram Finance;TRENT|Trent;ETERNAL|Eternal (Zomato);BAJAJ-AUTO|Bajaj Auto;JIOFIN|Jio Financial;DMART|Avenue Supermarts;LICI|LIC;VEDL|Vedanta;PNB|Punjab National Bank;BANKBARODA|Bank of Baroda;CANBK|Canara Bank;IOC|Indian Oil;GAIL|GAIL;HAL|Hindustan Aeronautics;BEL|Bharat Electronics;IRCTC|IRCTC;TATAPOWER|Tata Power;ADANIPOWER|Adani Power;DLF|DLF;SIEMENS|Siemens;PIDILITIND|Pidilite;AMBUJACEM|Ambuja Cements;GODREJCP|Godrej Consumer;DABUR|Dabur;HAVELLS|Havells;COLPAL|Colgate Palmolive;MARICO|Marico;SRF|SRF;UPL|UPL;LUPIN|Lupin;TORNTPHARM|Torrent Pharma;ZYDUSLIFE|Zydus Lifesciences;AUROPHARMA|Aurobindo Pharma;BIOCON|Biocon;MUTHOOTFIN|Muthoot Finance;CHOLAFIN|Cholamandalam Finance;IDFCFIRSTB|IDFC First Bank;FEDERALBNK|Federal Bank;YESBANK|Yes Bank;PFC|Power Finance Corp;RECLTD|REC;NHPC|NHPC;SAIL|SAIL;NMDC|NMDC;JINDALSTEL|Jindal Steel;TVSMOTOR|TVS Motor;ASHOKLEY|Ashok Leyland;BOSCHLTD|Bosch;MRF|MRF;TMPV|Tata Motors Passenger Vehicles;TMCV|Tata Motors Commercial Vehicles;NIFTY50|Nifty 50;BANKNIFTY|Bank Nifty").split(";").map(x=>x.split("|"));
@@ -250,7 +256,7 @@ async function ensureSym(s,force){
   if(!SERR[s]){LIVE.t=new Date();paintStatus()}
   if(!SERR[s]){if(force){try{localStorage.removeItem("hc_"+s)}catch(e){}delete LIVE.h[s];VERR[s]=""}const h=await getHist(s,H);if(h.cs){const v=checkBars(h.cs);if(v.err)VERR[s]=v.err;else{VERR[s]="";LIVE.h[s]=v.bars}}else SERR[s]=h.err}
   LOAD[s]=0;if(cur==="stock"&&SEL===s)repaint()}
-function priceHtml(s){const L=LIVE.q[s],u=find(s),ds=dstat(s),ti=tsInfo(L);return`<div class="v" style="font-size:26px">${u[4]}${f(L.p)}</div>${pc(L.ch)} <span class="note">· ${ds.t}</span><div class="note">FYERS API · Data fetch time: ${ti.fetchTxt}<br>API timestamp: ${ti.apiTxt}</div>`}
+function priceHtml(s){const L=LIVE.q[s],u=find(s),x=istat(s),ti=tsInfo(L),cc=lastCC(s);return`<div class="v" style="font-size:26px">${u[4]}${f(L.p)}</div>${pc(L.ch)} <span class="note">· ${x.t}</span><div class="note">बाज़ार: <b>${x.mk.label}</b> (${esc(x.mk.reason)})${x.k==="HISTORICAL"?" · <b>LAST AVAILABLE PRICE</b>, LIVE नहीं":""}<br>FYERS API · Data fetch time: ${ti.fetchTxt}<br>API timestamp: ${ti.apiTxt}${cc?"<br>अंतिम कारोबार तारीख: "+fmtD(sessDate())+" · आख़िरी पूरी कैंडल: "+cc.txt+" 15:30 IST":""}</div>`}
 V.stock=()=>{if(!SEL)return'<div class="note">कोई शेयर नहीं चुना। होम से खोजें।</div>';
   const u=find(SEL),inW=ST.g("wl",[]).includes(SEL),L=LIVE.q[SEL],d=LIVE.h[SEL],cu=u[4];
   const hd=`<div class="r" style="align-items:center;flex-wrap:nowrap;margin-bottom:6px"><button class="b s" style="flex:0 0 auto" onclick="go('home')">←</button><div style="flex:1;min-width:0"><b style="font-size:17px">${esc(SEL)}</b><div class="note">${esc(u[1])} · NSE</div></div><div style="position:relative;flex:0 0 auto"><button id="mn2" onclick="tgMenu()" aria-label="विकल्प">⋮</button><div id="dd" class="dd" style="display:none"><button onclick="menuAct('details')">View Stock Details</button><button onclick="menuAct('ai')">AI Full Analysis</button><button onclick="menuAct('wl')">${inW?"Remove from Watchlist":"Add to Watchlist"}</button><button onclick="menuAct('refresh')">Refresh Data</button></div></div></div>`;
@@ -266,24 +272,117 @@ window.menuAct=k=>{tgMenu();
   if(k==="details"){const e=document.getElementById("det");if(e){e.scrollIntoView&&e.scrollIntoView({behavior:"smooth"});e.style.outline="2px solid var(--ac)";setTimeout(()=>e.style.outline="",1500)}else toast("पहले डेटा लोड होने दें")}
   else if(k==="ai")askAI();
   else if(k==="wl"){const w=ST.g("wl",[]),i=w.indexOf(SEL);i>=0?w.splice(i,1):w.push(SEL);ST.s("wl",w);toast(i>=0?"वॉचलिस्ट से हटाया":"वॉचलिस्ट में जोड़ा");repaint()}
-  else if(k==="refresh"){delete AIRH[SEL];ensureSym(SEL,true)}};
+  else if(k==="refresh"){const w=15000-(Date.now()-(LASTF[SEL]||0));if(w>0){toast("बहुत जल्दी, "+Math.ceil(w/1000)+" सेकंड बाद Refresh कीजिए");return}LASTF[SEL]=Date.now();delete AIRH[SEL];ensureSym(SEL,true)}};const LASTF={};
 window.askAI=()=>{if(!LIVE.h[SEL]||!LIVE.q[SEL]){toast("असली डेटा नहीं है, विश्लेषण नहीं हो सकता");return}
   const m=document.createElement("div");m.id="md";m.className="modal";m.innerHTML=`<div class="mb"><h3 style="margin:0 0 8px;color:var(--ac)">AI Full Analysis</h3><p>क्या आप इस Share का पूरा AI Analysis करना चाहते हैं?</p><p class="note">${esc(SEL)} · ${esc(find(SEL)[1])}</p><div class="r"><button class="b" onclick="runAI()">YES – Start AI Analysis</button><button class="b s" style="padding:10px" onclick="closeM()">NO – Cancel</button></div></div>`;document.body.appendChild(m)};
 window.closeM=()=>{const m=document.getElementById("md");if(m)m.remove()};
 /* ===== v6: verified calculation engine, entry logic, S/R, P&L, report ===== */
 /* ===== v6: verified calculation engine, entry logic, S/R, P&L, report ===== */
-const FYQ={ts:[],chain:Promise.resolve(),block:0};
-function fyReq(path,H){const run=async()=>{
-  for(;;){const now=Date.now();FYQ.ts=FYQ.ts.filter(t=>now-t<60000);
-    if(FYQ.block>now)return{status:429,j:{s:"error",message:"Fyers API की सीमा (429) पार हुई, "+Math.ceil((FYQ.block-now)/1000)+" सेकंड रुकें"}};
-    const gap=now-(FYQ.ts[FYQ.ts.length-1]||0);
-    if(FYQ.ts.length>=40){await new Promise(r=>setTimeout(r,2000));continue}
-    if(gap<450){await new Promise(r=>setTimeout(r,450-gap));continue}break}
-  FYQ.ts.push(Date.now());
-  try{const r=await fetch(WORKER+path,{headers:H});let j={};try{j=await r.json()}catch(e){}
-    if(r.status===429||j.code===-429)FYQ.block=Date.now()+65000;return{status:r.status,j}}
-  catch(e){return{status:0,j:{s:"error",message:"वर्कर से जुड़ नहीं पाया"}}}};
-  const p=FYQ.chain.then(run,run);FYQ.chain=p.catch(()=>{});return p}
+/* ===== v8: central market/data status, API audit log, rate-limit safety ===== */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const API={log:[],errStreak:0,lastErr:null,lastOk:0,blockStep:0,blockBase:65000,retryBase:1200,quoteTtl:5000,skip:0,lastRetry:0};
+const FYQ={ts:[],chain:Promise.resolve(),block:0,gapMs:450,inflight:new Map(),qc:new Map()};
+const logApi=e=>{API.log.unshift(e);if(API.log.length>60)API.log.pop()};
+const lp=p=>p.replace(/symbols=([^&]*)/,(m,s)=>"symbols="+s.split(",").length+" सिंबल");
+const blockLeft=()=>Math.max(0,FYQ.block-Date.now());
+function apiKind(status,j){j=j||{};const m=String(j.message||j.error||"");
+  if(status===0)return"NETWORK";
+  if(j.cf1015||/\b1015\b/.test(m))return"CF1015";
+  if(status===429||j.code===429||j.code===-429||/too many requests|rate limit/i.test(m))return"RATE_LIMIT";
+  if(j.upstream==="non-json"||j.nonjson||/Unexpected token|is not valid JSON|<!DOCTYPE|JSON\.parse/i.test(m))return"UPSTREAM_HTML";
+  if([-8,-15,-16,-17].includes(j.code)||(j.s==="error"&&/token|authenticat|expired|login/i.test(m)))return"AUTH";
+  if(status>=500)return"HTTP5XX";
+  if(j.s==="ok")return"OK";
+  if(j.s==="error")return"API_ERROR";
+  return status===200?"OK":"HTTP"+status}
+function setBlock(){API.blockStep=Math.min(API.blockStep+1,5);const d=Math.min(API.blockBase*Math.pow(2,API.blockStep-1),600000);FYQ.block=Date.now()+d;return d}
+function fyReq(path,H,o){o=o||{};const key=path+"|"+((H&&H["X-Fy-Token"])||"").slice(-8),isQ=path.startsWith("/quotes");
+  if(isQ&&!o.fresh){const c=FYQ.qc.get(key);if(c&&Date.now()-c.t<API.quoteTtl){logApi({t:Date.now(),path:lp(path),status:c.res.status,kind:"CACHE",ms:0,msg:"कैश से (फायर्स को माँग नहीं गई)"});return Promise.resolve({...c.res,cached:true})}}
+  if(FYQ.inflight.has(key))return FYQ.inflight.get(key);
+  const run=async()=>{for(let att=0;;att++){
+    for(;;){const now=Date.now();FYQ.ts=FYQ.ts.filter(t=>now-t<60000);
+      if(FYQ.block>now){const m="Fyers API माँगें रुकी हैं (rate-limit सुरक्षा), "+Math.ceil((FYQ.block-now)/1000)+" सेकंड बाद";logApi({t:now,path:lp(path),status:429,kind:"BLOCKED",ms:0,msg:m});return{status:429,j:{s:"error",code:429,kind:"BLOCKED",message:m}}}
+      const gap=now-(FYQ.ts[FYQ.ts.length-1]||0);
+      if(FYQ.ts.length>=30){await sleep(2000);continue}
+      if(gap<FYQ.gapMs){await sleep(FYQ.gapMs-gap);continue}break}
+    FYQ.ts.push(Date.now());const t0=Date.now();let status=0,j={};
+    try{const r=await fetch(WORKER+path,{headers:H});status=r.status;try{j=await r.json()}catch(e){j={s:"error",error:"Unexpected token (JSON नहीं)",nonjson:true}}}
+    catch(e){status=0;j={s:"error",message:"नेटवर्क/वर्कर से जुड़ नहीं पाया"}}
+    const kind=apiKind(status,j),msg=String(j.message||j.error||(kind==="OK"?"":"HTTP "+status)).slice(0,110);
+    logApi({t:Date.now(),path:lp(path),status,kind,ms:Date.now()-t0,msg});
+    if(kind==="OK"){API.errStreak=0;API.lastOk=Date.now();if(API.blockStep&&FYQ.block<Date.now())API.blockStep=0;const res={status,j};if(isQ)FYQ.qc.set(key,{t:Date.now(),res});return res}
+    API.lastErr={t:Date.now(),kind,msg,status};
+    if(kind==="CF1015"||kind==="RATE_LIMIT"||kind==="UPSTREAM_HTML"){API.errStreak++;setBlock();return{status:status||429,j}}
+    if(kind==="AUTH"||kind==="API_ERROR")return{status,j};
+    API.errStreak++;
+    if(att<2&&(kind==="NETWORK"||kind==="HTTP5XX")){const d=API.retryBase*Math.pow(2,att),dj=d*(1+.3*Math.random());logApi({t:Date.now(),path:lp(path),status,kind:"RETRY",ms:0,msg:"फिर कोशिश "+(att+1)+" · "+Math.round(dj)+" ms बाद (Exponential Backoff + Jitter)"});await sleep(dj);continue}
+    return{status,j}}};
+  const p=FYQ.chain.then(run,run);FYQ.chain=p.catch(()=>{});const q=p.finally(()=>FYQ.inflight.delete(key));FYQ.inflight.set(key,q);return q}
+/* exchanges, calendars, time zones */
+const EXCH={NSE:{tz:"Asia/Kolkata",open:555,close:930,name:"NSE"},NASDAQ:{tz:"America/New_York",open:570,close:960,name:"NASDAQ/NYSE"},TSE:{tz:"Asia/Tokyo",open:540,close:930,name:"टोक्यो (TSE)"},COMEX:{tz:"America/New_York",open:0,close:1440,name:"कमोडिटी (लगभग 24x5)"}};
+function tzParts(ms,tz){const p=new Intl.DateTimeFormat("en-US",{timeZone:tz,weekday:"short",hour:"2-digit",minute:"2-digit",hour12:false,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(ms)).reduce((a,x)=>(a[x.type]=x.value,a),{});
+  return{wd:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(p.weekday),min:(+p.hour%24)*60+ +p.minute,key:p.year+"-"+p.month+"-"+p.day}}
+const US_HOL=new Set(["2026-01-01","2026-01-19","2026-02-16","2026-04-03","2026-05-25","2026-06-19","2026-07-03","2026-09-07","2026-11-26","2026-12-25"]),US_EARLY={"2026-11-27":780,"2026-12-24":780},CAS_FROM="2026-12-07";
+function mkState(ex,ms){ms=ms==null?Date.now():ms;const E=EXCH[ex]||EXCH.NSE;let p;
+  if(ex==="NSE"){const d=istD(ms);p={wd:d.getUTCDay(),min:d.getUTCHours()*60+d.getUTCMinutes(),key:d.toISOString().slice(0,10)}}else p=tzParts(ms,E.tz);
+  const known=(ex==="NSE"||ex==="NASDAQ")&&p.key.slice(0,4)==="2026",base={ex,key:p.key,name:E.name,holKnown:known},cas=ex==="NSE"&&p.key>=CAS_FROM;
+  if(ex==="NSE"){if(SPECIAL.has(p.key))return{...base,st:"SPECIAL",label:"SPECIAL TRADING SESSION",reason:"विशेष सत्र: समय NSE के circular से जाँचें",open:null};
+    if(p.wd>0&&p.wd<6&&EQ_HOL.has(p.key))return{...base,st:"HOLIDAY",label:"MARKET HOLIDAY",reason:"NSE की छुट्टी",open:false}}
+  if(ex==="NASDAQ"&&p.wd>0&&p.wd<6&&US_HOL.has(p.key))return{...base,st:"HOLIDAY",label:"MARKET HOLIDAY",reason:"NYSE/NASDAQ की छुट्टी",open:false};
+  if(p.wd===0||p.wd===6)return{...base,st:"CLOSED",label:"MARKET CLOSED",reason:"सप्ताहांत",open:false};
+  if(cas&&p.min>=930&&p.min<=939)return{...base,st:"CAS",label:"CLOSING AUCTION SESSION",reason:"15:30–15:40 IST (7/12/2026 से लागू), सामान्य कारोबार खत्म",open:null};
+  const close=ex==="NASDAQ"&&US_EARLY[p.key]?US_EARLY[p.key]:cas?929:E.close,note=ex==="NSE"?(known?"":" · इस साल की NSE छुट्टी-सूची ऐप में नहीं, सिर्फ़ सप्ताहांत जाँचा"):ex==="NASDAQ"?(known?"":" · छुट्टी-सूची सिर्फ़ 2026 की"):" · छुट्टी-सूची असत्यापित";
+  if(p.min>=E.open&&p.min<=close)return{...base,st:"OPEN",label:"MARKET OPEN",reason:(ex==="NSE"?"9:15–"+(cas?"15:30":"15:30")+" IST":ex==="NASDAQ"?(US_EARLY[p.key]?"9:30–13:00 ET (जल्दी बंद)":"9:30–16:00 ET"):"सामान्य समय")+note,open:true};
+  return{...base,st:"CLOSED",label:"MARKET CLOSED",reason:(ex==="NSE"?(p.min<555?(p.min>=540?"प्री-ओपन (9:00–9:15)":"खुलने से पहले"):cas?"15:40 के बाद बंद":"15:30 के बाद बंद"):"सामान्य समय के बाहर")+note,open:false}}
+function mktOpen(){return mkState("NSE").open===true}
+function exOf(s){const u=find(s);if(!u||u[2]==="India")return"NSE";if(u[2]==="USA")return"NASDAQ";return s==="NIKKEI"?"TSE":"COMEX"}
+function tokenState(){const raw=rawT();if(!raw)return"NONE";const e=expT();return e&&Date.now()>=e?"EXPIRED":"OK"}
+function istat(s){const ex=exOf(s),mk=mkState(ex),o={sym:s,ex,mk,src:"DEMO",k:"DEMO",short:"DEMO",t:"DEMO (सिमुलेटेड, असली नहीं)",why:"इस बाज़ार का असली डेटा जुड़ा नहीं"};
+  if(ex!=="NSE")return o;o.src="FYERS";const L=LIVE.q[s],ts=tokenState(),er=API.lastErr,idx=s==="NIFTY50"||s==="BANKNIFTY",fb="; दिख रहा भाव DEMO फॉलबैक है";
+  const set=(k,short,t,why)=>Object.assign(o,{k,short,t,why});
+  if(!L&&LIVE.loading){set("LOADING","LOADING","LOADING (भाव लाए जा रहे हैं)","फायर्स से भाव आ रहे हैं");o.fallback=true;return o}
+  if(!L){if(ts!=="OK"){set("LOGIN REQUIRED","LOGIN REQUIRED","LOGIN REQUIRED ("+(ts==="EXPIRED"?"टोकन 6:30 AM IST पर खत्म":"फायर्स लॉगिन बाकी")+")","फायर्स टोकन नहीं"+fb);o.fallback=true}
+    else if(API.errStreak>0||blockLeft()>0||(er&&Date.now()-er.t<600000)){set("API ERROR","API ERROR","API ERROR"+(er?" ("+er.kind+")":""),(er?er.msg:"भाव नहीं आया")+fb);o.fallback=true}
+    else{set("UNAVAILABLE","LIVE DATA UNAVAILABLE","LIVE DATA UNAVAILABLE","फायर्स से इस सिंबल का भाव नहीं मिला"+fb);o.fallback=true}return o}
+  const ti=tsInfo(L),age=(Date.now()-ti.fetched.getTime())/1000;
+  if(mk.st==="OPEN"||mk.st==="SPECIAL"||mk.st==="CAS"){
+    if(ts!=="OK"&&mk.st==="OPEN")return set("LOGIN REQUIRED","LOGIN REQUIRED","LOGIN REQUIRED (टोकन खत्म)","टोकन खत्म, भाव पुराना हो सकता है"),o;
+    if(ti.ttK&&ti.ttK!==mk.key)return set("DELAYED","DELAYED","DELAYED (API की तारीख "+ti.ttK+", आज की नहीं)","API की तारीख आज की नहीं"),o;
+    if(age>90)return (API.errStreak>0||blockLeft()>0)?(set("API ERROR","API ERROR","API ERROR (भाव "+Math.round(age)+" सेकंड पुराना, नई माँग विफल)",er?er.msg:"नई माँग विफल"),o):(set("DELAYED","DELAYED","DELAYED (डेटा "+Math.round(age)+" सेकंड पुराना)","डेटा 90 सेकंड से पुराना, ताज़ा कीजिए"),o);
+    if(!idx&&L.vts&&Date.now()-L.vts>300000)return set("DELAYED","DELAYED","DELAYED (volume 5 मिनट से नहीं बदला)","volume 5 मिनट से नहीं बदला"),o;
+    if((mk.st==="SPECIAL"||mk.st==="CAS")&&!L.vmoved)return set("HISTORICAL","HISTORICAL","HISTORICAL ("+(mk.st==="CAS"?"क्लोज़िंग ऑक्शन":"विशेष सत्र")+": भाव की चाल की पुष्टि नहीं)","इस सत्र में volume बदलता नहीं दिखा"),o;
+    return set("LIVE","LIVE","LIVE","बाज़ार चालू, API की तारीख आज की, डेटा ताज़ा"),o}
+  set("HISTORICAL","HISTORICAL","HISTORICAL · LAST AVAILABLE PRICE (अंतिम कारोबार: "+fmtD(sessDate())+")","बाज़ार बंद ("+mk.reason+"), आख़िरी उपलब्ध वास्तविक भाव");o.lastTrade=sessDate();return o}
+function dstat(s){const x=istat(s);return{k:x.k,t:x.t,why:x.why,mk:x.mk}}
+function pillState(){const mk=mkState("NSE"),ms={OPEN:"OPEN",CLOSED:"CLOSED",HOLIDAY:"HOLIDAY",SPECIAL:"SPECIAL",CAS:"CLOSING AUCTION"}[mk.st],ind=U.filter(u=>u[2]==="India").map(u=>istat(u[0])),c={};
+  ind.forEach(x=>c[x.k]=(c[x.k]||0)+1);const prio=["LOADING","LOGIN REQUIRED","API ERROR","UNAVAILABLE","DELAYED","LIVE","HISTORICAL"],kind=prio.find(k=>c[k])||"DEMO",nm=kind==="UNAVAILABLE"?"LIVE DATA UNAVAILABLE":kind,
+  part=c[kind]<ind.length?" ("+c[kind]+"/"+ind.length+")":"",col=kind==="LIVE"?"var(--up)":kind==="HISTORICAL"||kind==="DELAYED"||kind==="LOADING"?"var(--ac)":"var(--dn)";
+  return{text:"NSE "+ms+" · "+nm+part,kind,col,mk,detail:kind==="LOGIN REQUIRED"?"फायर्स लॉगिन चाहिए":kind==="API ERROR"&&API.lastErr?"API: "+API.lastErr.msg:""}}
+const tg=s=>{const t=istat(s),c=t.k==="LIVE"?"up":t.k==="HISTORICAL"||t.k==="DELAYED"||t.k==="LOADING"?"ac":"dn";return`<b class="${c}">${t.short}</b>${t.fallback?" · DEMO भाव":""}`};
+let rtry=0,rtimer=null,loadingNow=false;
+function schedRetry(){clearTimeout(rtimer);if(rtry>=6)return;const d=Math.min(15000*Math.pow(2,rtry),300000)*(.8+Math.random()*.4);rtry++;rtimer=setTimeout(()=>{if(!document.hidden&&tokenState()==="OK"&&!LIVE.ok)loadLive()},Math.max(d,blockLeft()+1000))}
+window.retryNow=()=>{const w=15000-(Date.now()-API.lastRetry);if(w>0){toast("बहुत जल्दी, "+Math.ceil(w/1000)+" सेकंड बाद कोशिश कीजिए");return}API.lastRetry=Date.now();rtry=0;loadLive()};
+function statusCard(){const mk=mkState("NSE"),ps=pillState(),ts=tokenState(),bl=blockLeft(),er=API.lastErr,ch=(t,c)=>`<span style="display:inline-block;border:1px solid var(--ln);border-radius:99px;padding:2px 10px;margin:0 6px 4px 0;font-size:12px" class="${c}">${t}</span>`,
+  oth=["NASDAQ","TSE","COMEX"].map(e=>{const m=mkState(e);return EXCH[e].name+": "+m.st}).join(" · ");
+  let ln="";if(ps.kind==="HISTORICAL")ln=`LAST AVAILABLE PRICE · अंतिम कारोबार तारीख ${fmtD(sessDate())} · भाव असली (FYERS) पर पुराना है, LIVE नहीं`;
+  else if(ps.kind==="LIVE")ln="हर 20 सेकंड में अपने आप ताज़ा · FYERS से असली भाव";
+  else if(ps.kind==="LOGIN REQUIRED")ln=(ts==="EXPIRED"?"टोकन सुबह 6:30 IST पर खत्म हो गया। ":"")+"नीचे बटन से लॉगिन कीजिए। तब तक भाव DEMO फॉलबैक हैं, असली नहीं।";
+  else if(ps.kind==="API ERROR"||ps.kind==="UNAVAILABLE")ln=`${er?esc(er.kind+": "+er.msg):"भाव नहीं आए"}${bl?" · अगली माँग "+Math.ceil(bl/1000)+" सेकंड बाद":""} · दिख रहे भाव DEMO फॉलबैक हैं, असली नहीं`;
+  else if(ps.kind==="DELAYED")ln="भाव देरी से/पुराने हैं, ताज़ा माँग का इंतज़ार";
+  return`<div class="c" style="padding:10px 12px">${ch("NSE: "+mk.label,mk.st==="OPEN"?"up":"ac")}${ch("डेटा: "+ps.kind,ps.kind==="LIVE"?"up":ps.kind==="HISTORICAL"||ps.kind==="DELAYED"?"ac":"dn")}${ch("स्रोत: FYERS (NSE)","note")}<div class="note">${esc(mk.reason)}${LIVE.t?" · भाव अंतिम बार लाया गया (IST): "+LIVE.t.toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"}):""}</div><div class="note" style="margin-top:4px">${ln}</div>
+<div class="note" style="margin-top:4px">अन्य बाज़ार (सब DEMO, असली डेटा जुड़ा नहीं): ${oth}</div>${ts!=="OK"?`<p><a class="b" style="display:inline-block;text-decoration:none" href="${WORKER}/login">फायर्स लॉगिन (रोज़ एक बार)</a></p>`:ps.kind==="API ERROR"||ps.kind==="UNAVAILABLE"?'<p><button class="b" onclick="retryNow()">फिर कोशिश</button></p>':""}<div class="note"><a href="#" onclick="go(\'diag\');return false" style="color:var(--ac)">API स्थिति / सबूत देखें ›</a></div></div>`}
+V.diag=()=>{const mk=mkState("NSE"),ts=tokenState(),ex=expT(),t0=FYQ.ts.filter(t=>Date.now()-t<60000).length,I=x=>new Date(x).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"}),
+  rows=API.log.slice(0,25).map(e=>`<tr><td>${I(e.t)}</td><td>${esc(e.path)}</td><td>${e.status}</td><td class="${e.kind==="OK"||e.kind==="CACHE"?"up":e.kind==="RETRY"||e.kind==="BLOCKED"?"ac":"dn"}">${e.kind}</td><td>${e.ms}</td><td style="white-space:normal;min-width:160px">${esc(e.msg||"")}</td></tr>`).join(""),
+  ins=[...U.filter(u=>u[2]==="India").map(u=>u[0]),...[...new Set([...Object.keys(LIVE.q),...ST.g("wl",[])])].filter(k=>!U.some(u=>u[0]===k)&&find(k)),...U.filter(u=>u[2]!=="India").map(u=>u[0])].map(s=>{const x=istat(s);return`<tr><td>${s}</td><td>${EXCH[x.ex].name}</td><td>${x.src}</td><td>${x.mk.st}</td><td class="${x.k==="LIVE"?"up":x.k==="HISTORICAL"||x.k==="DELAYED"?"ac":"dn"}">${x.short}</td></tr>`}).join("");
+  return`<h2>API स्थिति</h2><div class="c"><div class="g"><div><div class="k">NSE बाज़ार</div><div class="v" style="font-size:15px">${mk.label}</div><div class="note">${esc(mk.reason)}</div></div><div><div class="k">टोकन</div><div class="v" style="font-size:15px">${ts}</div><div class="note">${ex?"खत्म: "+new Date(ex).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST":"समय अज्ञात"}</div></div><div><div class="k">पिछले 60 सेकंड की माँगें</div><div class="v" style="font-size:15px">${t0} / 40</div><div class="note">फायर्स सीमा: 5/सेकंड, 50/मिनट</div></div><div><div class="k">रोक (block)</div><div class="v" style="font-size:15px">${blockLeft()?Math.ceil(blockLeft()/1000)+" सेकंड":"नहीं"}</div><div class="note">लगातार त्रुटियाँ: ${API.errStreak}</div></div></div>
+<p class="note">आख़िरी त्रुटि: ${API.lastErr?esc(API.lastErr.kind+" · "+API.lastErr.msg)+" ("+I(API.lastErr.t)+")":"कोई नहीं"}</p><button class="b" onclick="diagTest()">कनेक्शन जाँच (1 माँग)</button> <button class="b s" onclick="API.log.length=0;go('diag')">लॉग साफ़ करें</button><div id="dres" class="note" style="margin-top:6px"></div></div>
+<h3>हर Instrument का Data Source Status</h3><div class="c w"><table><tr><th>Symbol</th><th>बाज़ार</th><th>स्रोत</th><th>बाज़ार स्थिति</th><th>डेटा</th></tr>${ins}</table></div>
+<h3>आख़िरी API माँगें (टोकन छिपा हुआ)</h3><div class="c w"><table><tr><th>समय (IST)</th><th>रास्ता</th><th>HTTP</th><th>प्रकार</th><th>ms</th><th>संदेश</th></tr>${rows||'<tr><td colspan="6" class="note">अभी कोई माँग नहीं</td></tr>'}</table></div>
+<p class="note">Cloudflare Error 1015 = फायर्स की तरफ़ की IP-आधारित rate-limit। प्रकार CF1015 या RATE_LIMIT दिखे तो ऐप अपने आप रुककर (65 सेकंड, फिर दोगुना, अधिकतम 10 मिनट) दोबारा कोशिश करता है।</p>`};
+window.diagTest=async()=>{const d=document.getElementById("dres");if(!getT()){if(d)d.innerHTML='<span class="dn">टोकन नहीं/खत्म, पहले लॉगिन कीजिए</span>';return}
+  if(d)d.textContent="जाँच चल रही है…";const r=await fyReq("/quotes?symbols=NIFTY50",{"X-Fy-Token":getT()},{fresh:true}),k=apiKind(r.status,r.j),x=r.j&&r.j.d&&r.j.d[0];
+  if(d)d.innerHTML=`HTTP ${r.status} · प्रकार <b>${k}</b> · ${esc(String((r.j&&(r.j.message||r.j.error))||(k==="OK"?"सफल":"")))}${x&&x.v?" · NIFTY50 भाव "+f(+x.v.lp,2):""}`};
+NAV.push(["diag","API स्थिति"]);IC.diag="🩺";
 async function getHist(s,H){const ck="hc_"+s,day=dayK(Date.now());let c=null;try{c=JSON.parse(localStorage.getItem(ck)||"null")}catch(e){}
   if(c&&c.day===day&&c.cs&&c.cs.length>60)return{cs:c.cs};
   const{status,j}=await fyReq("/history?symbol="+encodeURIComponent(s),H);
@@ -295,7 +394,6 @@ const istD=ms=>new Date(ms+19800000),todayK=()=>dayK(Date.now()),istMin=()=>{con
 function isTD(k){if(SPECIAL.has(k))return true;const w=new Date(k+"T00:00:00Z").getUTCDay();return w>0&&w<6&&!EQ_HOL.has(k)}
 function prevTD(k){let d=new Date(k+"T00:00:00Z"),x=k;for(let i=0;i<15;i++){d=new Date(d.getTime()-864e5);x=d.toISOString().slice(0,10);if(isTD(x))return x}return x}
 function sessDate(){const t=todayK();return isTD(t)&&istMin()>=555?t:prevTD(t)}
-function mktOpen(){const t=todayK(),m=istMin();return isTD(t)&&!SPECIAL.has(t)&&m>=555&&m<=930}
 function fmtD(k){const [y,m,d]=k.split("-");return d+"/"+m+"/"+y+" ("+WD[new Date(k+"T00:00:00Z").getUTCDay()]+")"}
 function checkBars(cs){const today=todayK(),seen=new Map();
   for(const c of cs){if(!Array.isArray(c)||!(c[0]>1e9)||![1,2,3,4].every(i=>isFinite(c[i])&&c[i]>0))return{err:"कैंडल का ढाँचा/भाव गलत है"};
@@ -304,20 +402,14 @@ function checkBars(cs){const today=todayK(),seen=new Map();
   const ks=[...seen.keys()].sort(),bad=ks.filter(k=>!isTD(k)),tail=ks.slice(-5).filter(k=>bad.includes(k));
   if(tail.length)return{err:"आख़िरी 5 कैंडल में सप्ताहांत/छुट्टी की तारीख मिली ("+tail.join(", ")+"), डेटा अस्वीकार"};
   let keep=ks.filter(k=>isTD(k)),notes=[];if(bad.length)notes.push("छुट्टी/सप्ताहांत की "+bad.length+" पुरानी कैंडल हटाई गईं");
-  if(keep.length&&keep[keep.length-1]===today&&!(istMin()>=935&&isTD(today))){keep.pop();notes.push("आज की अधूरी कैंडल हटाई गई")}
+  if(keep.length&&keep[keep.length-1]===today&&!(istMin()>=(today>=CAS_FROM?941:935)&&isTD(today))){keep.pop();notes.push("आज की अधूरी कैंडल हटाई गई")}
   return{bars:keep.map(k=>{const c=seen.get(k);return{t:c[0],o:c[1],h:c[2],l:c[3],c:c[4],v:+c[5]||0}}),notes}}
 function lastCC(s){const d=LIVE.h[s];if(!d||!d.length)return null;const k=dayK(d[d.length-1].t*1000);return{k,txt:fmtD(k)}}
 function tsInfo(L){const tt=+L.tt,fetched=L.t||LIVE.t||new Date(),marker=tt>1e9&&tt%86400===0,ttK=tt>1e9?dayK(tt*1000):null;
   return{tt,ttK,marker,fetched,fetchTxt:fetched.toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST",
   apiTxt:tt>1e9?(marker?"tt = "+tt+" → तारीख "+fmtD(ttK)+"। यह 'दिन की शुरुआत' का मार्कर (05:30 AM IST) है, भाव का समय नहीं":"tt = "+tt+" → "+istD(tt*1000).toISOString().replace("T"," ").slice(0,19)+" IST (असत्यापित)"):"API ने कोई timestamp नहीं दिया"}}
-function dstat(s){const L=LIVE.q[s];if(!L)return{k:"NONE",t:"उपलब्ध नहीं",why:"भाव नहीं मिला"};const ti=tsInfo(L);
-  if(!mktOpen())return{k:"HISTORICAL",t:"HISTORICAL (बाज़ार बंद, आख़िरी भाव)",why:"बाज़ार बंद"};
-  if(ti.ttK&&ti.ttK!==todayK())return{k:"DELAYED",t:"DELAYED (API की तारीख "+ti.ttK+", आज की नहीं)",why:"API की तारीख आज की नहीं"};
-  const age=(Date.now()-ti.fetched.getTime())/1000;if(age>90)return{k:"DELAYED",t:"DELAYED (डेटा "+Math.round(age)+" सेकंड पुराना)",why:"डेटा 90 सेकंड से पुराना, ताज़ा कीजिए"};
-  if(s!=="NIFTY50"&&s!=="BANKNIFTY"&&L.vts&&Date.now()-L.vts>300000)return{k:"DELAYED",t:"DELAYED (volume 5 मिनट से नहीं बदला)",why:"volume 5 मिनट से नहीं बदला"};
-  return{k:"LIVE",t:"LIVE",why:"बाज़ार चालू, API की तारीख आज की, डेटा ताज़ा"}}
-async function refreshQuote(s){const{j}=await fyReq("/quotes?symbols="+s,{"X-Fy-Token":getT()}),x=j.d&&j.d[0];
-  if(j.s==="ok"&&x&&x.s==="ok"&&x.v){const Q=LIVE.q[s]||(LIVE.q[s]={});if(+x.v.volume!==Q.v)Q.vts=Date.now();Object.assign(Q,{p:+x.v.lp,ch:+x.v.chp,v:+x.v.volume,o:+x.v.open_price,h:+x.v.high_price,l:+x.v.low_price,tt:+x.v.tt,t:new Date()});LIVE.t=new Date();paintStatus();return true}return false}
+async function refreshQuote(s){const{j}=await fyReq("/quotes?symbols="+s,{"X-Fy-Token":getT()},{fresh:true}),x=j.d&&j.d[0];
+  if(j.s==="ok"&&x&&x.s==="ok"&&x.v){const Q=LIVE.q[s]||(LIVE.q[s]={});if(+x.v.volume!==Q.v){Q.vts=Date.now();if(Q.v!=null)Q.vmoved=true}Object.assign(Q,{p:+x.v.lp,ch:+x.v.chp,v:+x.v.volume,o:+x.v.open_price,h:+x.v.high_price,l:+x.v.low_price,tt:+x.v.tt,t:new Date()});LIVE.t=new Date();paintStatus();return true}return false}
 function lv(d,P){const W=4,b=d.slice(-120),hi=[],lo=[];
   for(let i=W;i<b.length-W;i++){const sl=b.slice(i-W,i+W+1);if(b[i].h===Math.max(...sl.map(x=>x.h)))hi.push(b[i].h);if(b[i].l===Math.min(...sl.map(x=>x.l)))lo.push(b[i].l)}
   const cl=[];[...hi,...lo].sort((a,c)=>a-c).forEach(v=>{const g=cl[cl.length-1];if(g&&Math.abs(v-g.m)/g.m<.006){g.m=(g.m*g.n+v)/(g.n+1);g.n++}else cl.push({m:v,n:1})});
@@ -363,6 +455,7 @@ function eng(s){const u=find(s),L=LIVE.q[s],d0=LIVE.h[s],isIdx=s==="NIFTY50"||s=
   atrPct:atr/P*100,tradeRiskPct:show?Math.abs(en-(en-dir*risk))/en*100:0,lastClose:last.c,lastK,lastDay:fmtD(lastK),ti:tsInfo(L),volReq:.8,sessK:sess,needK,
   todayV:L.v,candles:d.length}}
 function chgs(bv,sv,mode){const bk=v=>Math.min(20,v*(mode==="d"?.003:.0003)),brk=bk(bv)+bk(sv),txn=(bv+sv)*.0000325,sebi=(bv+sv)*.000001,stt=mode==="d"?(bv+sv)*.001:sv*.00025,stamp=bv*(mode==="d"?.00015:.00003),gst=.18*(brk+txn+sebi);return{brk,other:txn+sebi+stt+stamp+gst,total:brk+txn+sebi+stt+stamp+gst}}
+function chgsFut(bv,sv){const bk=v=>Math.min(20,v*.0003),brk=bk(bv)+bk(sv),stt=sv*.0005,gst=.18*brk;return{brk,other:stt+gst,total:brk+stt+gst}}
 function netAt(q,E,X,dir,mode){const bv=dir>0?q*E:q*X,sv=dir>0?q*X:q*E,g=dir*(X-E)*q,c=chgs(bv,sv,mode);return{g,c,n:g-c.total}}
 function riskNote(r,o){const L=o.cap*o.rp/100,E=o.entry>0?o.entry:r.en,tr=Math.abs(E-r.sl)/E*100;return`तीन अलग माप हैं, इन्हें एक न समझिए: (1) <b>ATR% = ${f(r.atrPct,2)}%</b> (ATR ÷ मौजूदा भाव × 100): शेयर की औसत रोज़ की कीमत-चाल, पूंजी का नुकसान नहीं। (2) <b>Trade Risk% = ${f(tr,2)}%</b> ((Entry − Stop Loss) ÷ Entry × 100, Entry ${r.cu}${f(E)}): Entry से Stop Loss की दूरी, प्रति शेयर कीमत का %। (3) <b>आपकी रिस्क सीमा = पूंजी का ${f(o.rp,2)}% = ${r.cu}${f(L,0)}</b>: Stop Loss लगने पर सभी अनुमानित शुल्क जोड़कर भी Net Loss इससे ज़्यादा न हो, इसी से Quantity तय होती है।`}
 function pnlCalc(r,o){const dir=r.dir,E=o.entry;
@@ -370,13 +463,16 @@ function pnlCalc(r,o){const dir=r.dir,E=o.entry;
   if(!(dir>0?E>r.sl&&E<r.t1:E<r.sl&&E>r.t1))return{err:"एंट्री भाव Stop Loss और Target 1 के बीच होना चाहिए ("+f(Math.min(r.sl,r.t1))+" से "+f(Math.max(r.sl,r.t1))+")"};
   const per=Math.abs(E-r.sl),limit=o.cap*o.rp/100,out={limit,per,warn:[],mode:o.mode,forced:false};
   if(dir<0&&o.mode==="d"){out.mode="i";out.forced=true}const mode=out.mode;let q;
-  if(r.isIdx&&o.instr==="fut"){if(!(o.lot>0))return{err:"Futures के लिए लॉट साइज़ डालिए (ब्रोकर या NSE की साइट से देखकर)"};const lots=Math.floor(limit/(per*o.lot));if(lots<1)return{err:"इस रिस्क लिमिट में 1 लॉट भी नहीं बनता (1 लॉट का Gross Risk "+r.cu+f(per*o.lot,0)+")"};q=lots*o.lot;out.fut=true;out.note=lots+" लॉट × "+o.lot;out.warn.push("Futures के शुल्क शामिल नहीं हैं, इसलिए Net Risk सत्यापित नहीं हो सकता।")}
+  if(r.isIdx&&o.instr==="fut"){if(!(o.lot>0))return{err:"Futures के लिए लॉट साइज़ डालिए (ब्रोकर या NSE की साइट से देखकर)"};let lots=Math.floor(limit/(per*o.lot));
+    const nl=n=>{const q2=n*o.lot,bv=dir>0?q2*E:q2*r.sl,sv=dir>0?q2*r.sl:q2*E;return per*q2+chgsFut(bv,sv).total};while(lots>=1&&nl(lots)>limit)lots--;
+    if(lots<1)return{err:"इस रिस्क लिमिट में 1 लॉट भी नहीं बनता (1 लॉट का Net Risk "+r.cu+f(nl(1),0)+")"};q=lots*o.lot;out.fut=true;out.note=lots+" लॉट × "+o.lot;
+    out.warn.push("Futures शुल्क आंशिक अनुमान: ब्रोकरेज (₹20 प्रति ऑर्डर या 0.03%, जो कम), STT 0.05% (सिर्फ़ सेल साइड, 1 अप्रैल 2026 से) और 18% GST शामिल हैं। NSE विनिमय शुल्क, SEBI शुल्क और स्टैम्प ड्यूटी शामिल नहीं हैं (Not Included), इसलिए असली Net Risk थोड़ा ज़्यादा हो सकता है।")}
   else if(r.isIdx){let lo=0,hi=o.cap;for(let i=0;i<60;i++){const mid=(lo+hi)/2;if(-netAt(mid/E,E,r.sl,dir,mode).n<=limit)lo=mid;else hi=mid}const ex=Math.floor(lo);if(ex<1)return{err:"इस रिस्क लिमिट में ETF की राशि ₹1 भी नहीं बनती"};q=ex/E;out.etf=true;out.inv=ex;out.note="ETF (अनुमानित): इंडेक्स के % बदलाव के बराबर, ETF की इकाइयाँ पूरे शेयर में ETF के भाव से तय करें, ट्रैकिंग अंतर संभव"}
   else{const qCap=Math.floor(o.cap/E);if(qCap<1)return{err:"पूंजी में 1 शेयर भी नहीं आता (भाव "+f(E)+")"};let lo=0,hi=Math.min(qCap,Math.floor(limit/per));
     while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(-netAt(mid,E,r.sl,dir,mode).n<=limit)lo=mid;else hi=mid-1}
     q=lo;out.qCap=qCap;out.byCap=lo>=qCap;if(q<1){q=1;out.over=true;out.warn.push("⚠ 1 शेयर खरीदने पर भी Stop Loss पर Net Loss ("+r.cu+f(-netAt(1,E,r.sl,dir,mode).n)+") आपकी रिस्क लिमिट ("+r.cu+f(limit)+") से ज़्यादा है। ट्रेड छोड़िए, या रिस्क % बढ़ाइए (अपनी मर्ज़ी से), या ऐसा शेयर चुनिए जिसका Stop Loss पास हो।")}
     out.inv=q*E;out.note=q>=qCap&&!out.over?"पूंजी की सीमा से तय (रिस्क लिमिट में और गुंजाइश थी)":"Net Risk लिमिट से तय (पूरे शेयर, पूंजी की सीमा भी देखी गई)"}
-  const sc=p=>{const g=dir*(p-E)*q;if(out.fut)return{g,c:null,n:null};const x=netAt(q,E,p,dir,mode);return{g:x.g,c:x.c,n:x.n}},A=sc(r.t1),B=sc(r.t2),S=sc(r.sl),netRisk=S.n===null?null:-S.n;
+  const sc=p=>{const g=dir*(p-E)*q;if(out.fut){const bv=dir>0?q*E:q*p,sv=dir>0?q*p:q*E,c=chgsFut(bv,sv);return{g,c,n:g-c.total}}const x=netAt(q,E,p,dir,mode);return{g:x.g,c:x.c,n:x.n}},A=sc(r.t1),B=sc(r.t2),S=sc(r.sl),netRisk=S.n===null?null:-S.n;
   return Object.assign(out,{q,A,B,S,grossRisk:q*per,netRisk,within:netRisk===null?null:netRisk<=limit+1e-9,rr1:Math.abs(r.t1-E)/per,rr2:Math.abs(r.t2-E)/per,nrr1:netRisk>0&&A.n!==null?A.n/netRisk:null,nrr2:netRisk>0&&B.n!==null?B.n/netRisk:null})}
 function pnlHtml(r,o){const x=pnlCalc(r,o);if(x.err)return`<span class="dn">${esc(x.err)}</span>`;const cu=r.cu,F=v=>cu+f(v),SX=r.fmt||{sl:cu+f(r.sl),t1:cu+f(r.t1),t2:cu+f(r.t2)},cl=v=>v===null?"—":`<span class="${v>=0?"up":"dn"}">${v>=0?"+":"−"}${cu}${f(Math.abs(v))}</span>`,R=v=>v===null?"—":"1 : "+f(v,2);
   return`${x.warn.map(w=>`<div class="dn" style="margin-bottom:6px">${esc(w)}</div>`).join("")}<div class="g">${[["Quantity (पूरे शेयर)",x.fut?x.q+" इकाई ("+x.note+")":x.etf?"— (ETF, राशि से)":x.q+" शेयर"],["Total Investment",x.etf?F(x.inv):x.fut?"मार्जिन अलग":F(x.inv)],["Entry",F(o.entry)],["Stop Loss",SX.sl],["Target 1",SX.t1],["Target 2",SX.t2]].map(a=>`<div><div class="k">${a[0]}</div><div class="v" style="font-size:15px">${a[1]}</div></div>`).join("")}</div>
@@ -387,7 +483,7 @@ function pnlHtml(r,o){const x=pnlCalc(r,o);if(x.err)return`<span class="dn">${es
 <tr><td>Target 2</td><td>${cl(x.B.g)}</td><td>${x.B.c?F(x.B.c.brk):"—"}</td><td>${x.B.c?F(x.B.c.other):"—"}</td><td>${cl(x.B.n)}</td></tr>
 <tr><td>Stop Loss</td><td>${cl(x.S.g)}</td><td>${x.S.c?F(x.S.c.brk):"—"}</td><td>${x.S.c?F(x.S.c.other):"—"}</td><td>${cl(x.S.n)}</td></tr></table></div>
 <div class="g" style="margin-top:8px"><div><div class="k">Gross R:R T1</div><div class="v" style="font-size:15px">${R(x.rr1)}</div></div><div><div class="k">Gross R:R T2</div><div class="v" style="font-size:15px">${R(x.rr2)}</div></div><div><div class="k">Net R:R T1 (शुल्क सहित)</div><div class="v" style="font-size:15px">${R(x.nrr1)}</div></div><div><div class="k">Net R:R T2 (शुल्क सहित)</div><div class="v" style="font-size:15px">${R(x.nrr2)}</div></div></div>
-<div class="note">Quantity हमेशा पूरे शेयरों में है और रिस्क लिमिट व उपलब्ध पूंजी, दोनों से तय होती है (जो छोटा हो)। Net Risk = Stop Loss का Gross नुकसान + सभी अनुमानित शुल्क। Risk = |Entry − Stop Loss|, Reward = |Target − Entry|, दिशा BUY/SELL के हिसाब से।<br><b>सारे शुल्क Estimated (अनुमानित) हैं</b>: फायर्स की सार्वजनिक शुल्क सूची के आधार पर (डिलीवरी ब्रोकरेज ₹20 या 0.3%, इंट्राडे ₹20 या 0.03%, जो कम), STT, NSE शुल्क ~0.00325% (अलग साइटों पर थोड़ा अलग मिला), SEBI, स्टैम्प, 18% GST। <b>DP शुल्क शामिल नहीं हैं${x.fut?"। Futures के शुल्क भी शामिल नहीं हैं":", और Futures के शुल्क इस गणना में नहीं हैं"}</b>। असली शुल्क फायर्स से जाँचिए।</div>`}
+<div class="note">Quantity हमेशा पूरे शेयरों में है और रिस्क लिमिट व उपलब्ध पूंजी, दोनों से तय होती है (जो छोटा हो)। Net Risk = Stop Loss का Gross नुकसान + सभी अनुमानित शुल्क। Risk = |Entry − Stop Loss|, Reward = |Target − Entry|, दिशा BUY/SELL के हिसाब से।<br><b>सारे शुल्क Estimated (अनुमानित) हैं</b>: फायर्स की सार्वजनिक शुल्क सूची के आधार पर (डिलीवरी ब्रोकरेज ₹20 या 0.3%, इंट्राडे ₹20 या 0.03%, जो कम), STT, NSE शुल्क ~0.00325% (अलग साइटों पर थोड़ा अलग मिला), SEBI, स्टैम्प, 18% GST। <b>DP शुल्क शामिल नहीं हैं${x.fut?"। Futures के NSE विनिमय/SEBI/स्टैम्प शुल्क शामिल नहीं हैं (ऊपर की चेतावनी देखें)":", और Futures के शुल्क इस गणना में नहीं हैं"}</b>। असली शुल्क फायर्स से जाँचिए।</div>`}
 window.recalcPnl=()=>{const r=AIR[SEL];if(!r||!r.show)return;const g=i=>document.getElementById(i),o={cap:+g("pc").value,rp:+g("pr").value,mode:g("pm").value,entry:+g("pe").value,instr:g("pi")?g("pi").value:"",lot:g("pl")?+g("pl").value:0};g("pnl").innerHTML=pnlHtml(r,o);const n=g("rnote");if(n&&o.cap>0&&o.rp>0)n.innerHTML=riskNote(r,o)};
 const tn=(t,custom)=>custom?custom:t>0?'<span class="up">तेज़ी का संकेत ▲</span>':t<0?'<span class="dn">मंदी का संकेत ▼</span>':'<span class="ac">तटस्थ ●</span>';
 const ic=(title,mean,val,sg,imp)=>`<div class="ind"><b>${title}</b><div class="note"><b>इसका मतलब:</b> ${mean}</div><div><b>मौजूदा वैल्यू:</b> ${val}</div><div><b>संकेत:</b> ${sg}</div><div class="note"><b>Trading पर असर:</b> ${imp}</div></div>`;
@@ -399,7 +495,7 @@ function renderReport(r){const F=x=>r.cu+f(x),L1=k=>r.fmt?r.fmt[k]:F(r[k]),sc=r.
   rS=r.rsi>=70?tn(0,'<span class="ac">ज़्यादा खरीदा हुआ (Overbought) ●, उलटफेर का जोखिम</span>'):r.rsi<=30?tn(0,'<span class="ac">ज़्यादा बिका हुआ (Oversold) ●, उछाल की संभावना</span>'):tn(r.rsi>55?1:r.rsi<45?-1:0),
   lvl=(x,k)=>x?`${F(x.m)} · ${f(Math.abs(x.m-r.P)/r.P*100,1)}% दूर (${F(Math.abs(x.m-r.P))}) · ${x.n} बार परखा`:k,
   chk=l=>l.map(x=>`<div>${x[0]?"✅":"❌"} ${x[1]}</div>`).join(""),L=r.lv,
-  dtime=`<div class="note">डेटा स्रोत: FYERS API · स्थिति: <b>${ds.t}</b><br><b>चार अलग समय:</b><br>① Data Fetch Time (इस शेयर का भाव हमने कब लाया): ${r.ti.fetchTxt}<br>② API Timestamp: ${r.ti.apiTxt}<br>③ Last Complete Candle Date (FYERS candle से): <b>${r.lastDay}</b><br>④ Report Generated Time: ${r.genTxt||new Date().toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST"} · Analysis ID: ${esc(r.id||"—")}<br><b>भाव का असली समय API नहीं देता</b>, इसलिए LIVE की पहचान बाज़ार-स्थिति, API की तारीख और volume के बदलाव से होती है।<br>Daily कैंडल बंद 15:30 IST · कुल ${r.candles} कैंडल<br>अपेक्षित: ${fmtD(r.needK)} या उसके बाद${r.open?" · बाज़ार चालू है, आज की अधूरी कैंडल इंडिकेटर में शामिल नहीं":" · बाज़ार बंद है, पिछली असली Trading Session की कैंडल इस्तेमाल हुई"}</div>`,idLine=`<div class="note">Analysis ID: <b>${esc(r.id||"—")}</b> · Snapshot: ${r.genTxt||"—"} · इस रिपोर्ट के सभी हिस्सों में Entry, Stop Loss, Target और % इसी एक Snapshot से आते हैं</div>`;
+  dtime=`<div class="note">डेटा स्रोत: FYERS API · बाज़ार: <b>${mkState(exOf(r.s)).label}</b> · डेटा स्थिति: <b>${ds.t}</b><br><b>चार अलग समय:</b><br>① Data Fetch Time (इस शेयर का भाव हमने कब लाया): ${r.ti.fetchTxt}<br>② API Timestamp: ${r.ti.apiTxt}<br>③ Last Complete Candle Date (FYERS candle से): <b>${r.lastDay}</b><br>④ Report Generated Time: ${r.genTxt||new Date().toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST"} · Analysis ID: ${esc(r.id||"—")}<br><b>भाव का असली समय API नहीं देता</b>, इसलिए LIVE की पहचान बाज़ार-स्थिति, API की तारीख और volume के बदलाव से होती है।<br>Daily कैंडल बंद 15:30 IST · कुल ${r.candles} कैंडल<br>अपेक्षित: ${fmtD(r.needK)} या उसके बाद${r.open?" · बाज़ार चालू है, आज की अधूरी कैंडल इंडिकेटर में शामिल नहीं":" · बाज़ार बंद है, पिछली असली Trading Session की कैंडल इस्तेमाल हुई"}</div>`,idLine=`<div class="note">Analysis ID: <b>${esc(r.id||"—")}</b> · Snapshot: ${r.genTxt||"—"} · इस रिपोर्ट के सभी हिस्सों में Entry, Stop Loss, Target और % इसी एक Snapshot से आते हैं</div>`;
   const act=r.sig==="BUY"?"खरीदारी की एंट्री की पुष्टि मिल चुकी है। नीचे के Stop Loss के साथ ही ट्रेड सोचिए।":r.sig==="SELL"?"बिकवाली की पुष्टि मिल चुकी है। कैश में बेचना (शॉर्ट) सिर्फ़ इंट्राडे में होता है।":r.sig==="WAIT"?"अभी एंट्री मत लीजिए, पुष्टि का इंतज़ार कीजिए।":"अभी कोई ट्रेड मत लीजिए।";
   const top=`<div class="c"><h3 style="margin-top:0;color:var(--ac)">AI Full Analysis · ${esc(r.s)}</h3>${idn}<div style="margin:10px 0"><span class="sig ${sc}">${r.sig}</span> <span class="note">Entry Status: ${esc(r.status)}</span></div><p><b>अभी क्या करें:</b> ${act}</p><p class="note">${esc(r.why)}।</p>${dtime}</div>`;
   const A=`<div class="c"><h3 style="margin-top:0">A. Stock Analysis (स्टॉक विश्लेषण)</h3>
