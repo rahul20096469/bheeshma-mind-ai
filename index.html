@@ -174,7 +174,7 @@ window.refreshLive=loadLive;
 const esc=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;");
 const sp=(v,w,h,c)=>{const mn=Math.min(...v),mx=Math.max(...v),y=x=>h-2-(x-mn)/(mx-mn||1)*(h-4);return`<svg viewBox="0 0 ${w} ${h}" style="height:${h}px"><polyline fill="none" stroke="${c}" stroke-width="1.6" points="${v.map((x,i)=>`${i/(v.length-1)*w},${y(x)}`).join(" ")}"/></svg>`};
 function row(u){const d=data(u[0]),n=d.length-1,L=LIVE.q[u[0]],ch=L&&isFinite(L.ch)?L.ch:(d[n].c/d[n-1].c-1)*100;return{u,p:L&&isFinite(L.p)?L.p:d[n].c,ch,d,live:!!L}}
-const ALL=()=>U.map(row);
+let MKF=null;const ALL=()=>U.filter(u=>!MKF||MKF(u)).map(row);
 V.home=()=>{const A=ALL(),idx=A.filter(x=>["NIFTY50","BANKNIFTY","NIKKEI","GOLD"].includes(x.u[0])),g=[...A].sort((a,b)=>b.ch-a.ch),mx=Math.max(...A.map(x=>Math.abs(x.ch)),.1);
 const bar=x=>`<div class="r" style="align-items:center;margin-bottom:6px;flex-wrap:nowrap"><span style="flex:0 0 92px">${x.u[0]}</span><div style="flex:1;background:var(--ln);height:8px;border-radius:9px;overflow:hidden"><div style="width:${Math.abs(x.ch)/mx*100}%;height:100%;background:${x.ch>=0?'var(--up)':'var(--dn)'}"></div></div><span style="flex:0 0 64px;text-align:right">${pc(x.ch)}</span></div>`;
 return`<h2>डैशबोर्ड</h2><div class="g">${idx.map(x=>`<div class="c"><div class="k">${x.u[1]} · ${tg(x.u[0])}</div><div class="v">${x.u[4]}${f(x.p)}</div>${pc(x.ch)}${sp(x.d.slice(-40).map(k=>k.c),120,34,x.ch>=0?"#2fc9a0":"#f2557a")}</div>`).join("")}</div><div class="g"><div class="c"><h3>टॉप गेनर्स</h3>${g.slice(0,5).map(bar).join("")}</div><div class="c"><h3>टॉप लूज़र्स</h3>${g.slice(-5).reverse().map(bar).join("")}</div></div><button class="b" onclick="refreshLive()">लाइव भाव ताज़ा करें</button> <a class="b" style="display:inline-block;text-decoration:none" href="${WORKER}/login">फायर्स लॉगिन (रोज़ एक बार)</a><p class="note">LIVE तभी लिखा आता है जब फायर्स से भाव मिलें, वरना DEMO।</p>`};
@@ -214,8 +214,33 @@ window.drawer=o=>document.body.classList.toggle("mo",!!o);
 window.go=p=>{cur=p;$("#nav").innerHTML='<div class="k" style="padding:6px 10px">मेन्यू</div>'+NAV.map(n=>`<button class="${n[0]===p?"on":""}" onclick="go('${n[0]}')">${IC[n[0]]||""}  ${n[1]}</button>`).join("");$("#m").innerHTML=`<section>${V[p]()}</section>`;window.scrollTo(0,0);drawer(0)};
 function repaint(){$("#m").innerHTML=`<section style="animation:none">${V[cur]()}</section>`}
 window.openSym=s=>{go("analysis");$("#q").value=s;runA()};
+/* ===== v9: Market Selection System (5 बाज़ार; डिज़ाइन वही, सिर्फ चयन + अलग डेटा) ===== */
+const MKTS=[["EQ","INDIAN STOCKS"],["FO","F&O"],["MCX","COMMODITY (MCX)"],["CUR","CURRENCY"],["GL","GLOBAL"]];
+let MK="EQ",MSEL="",MQ="";
+const MKI={
+FO:[["NIFTY","Nifty 50 Futures","NSE:NIFTY{YY}{MMM}FUT"],["BANKNIFTY","Bank Nifty Futures","NSE:BANKNIFTY{YY}{MMM}FUT"],["RELIANCE","Reliance Futures","NSE:RELIANCE{YY}{MMM}FUT"],["TCS","TCS Futures","NSE:TCS{YY}{MMM}FUT"],["HDFCBANK","HDFC Bank Futures","NSE:HDFCBANK{YY}{MMM}FUT"],["INFY","Infosys Futures","NSE:INFY{YY}{MMM}FUT"]],
+MCX:[["GOLD","Gold (MCX)","MCX:GOLD{YY}{MMM}FUT"],["SILVER","Silver (MCX)","MCX:SILVER{YY}{MMM}FUT"],["CRUDEOIL","Crude Oil (MCX)","MCX:CRUDEOIL{YY}{MMM}FUT"],["NATURALGAS","Natural Gas (MCX)","MCX:NATURALGAS{YY}{MMM}FUT"]],
+CUR:[["USDINR","USD/INR","NSE:USDINR{YY}{MMM}FUT"],["EURINR","EUR/INR","NSE:EURINR{YY}{MMM}FUT"],["GBPINR","GBP/INR","NSE:GBPINR{YY}{MMM}FUT"],["JPYINR","JPY/INR","NSE:JPYINR{YY}{MMM}FUT"]]};
+const MKN={FO:"F&O (फ्यूचर्स/ऑप्शन)",MCX:"COMMODITY (MCX)",CUR:"CURRENCY"};
+const MKNEED={FO:["एक्सपायरी वाला सही सिंबल (फायर्स सिंबल-मास्टर NSE_FO से)","लॉट साइज़ और टिक साइज़","फ्यूचर्स भाव और कैंडल","ऑप्शन चेन, स्ट्राइक, CE/PE, OI, OI बदलाव, PCR: अलग API (चरण 3)"],MCX:["एक्सपायरी वाला सही सिंबल (सिंबल-मास्टर MCX_COM से)","लॉट साइज़, टिक साइज़, कॉन्ट्रैक्ट वैल्यू","फ्यूचर्स भाव और कैंडल"],CUR:["एक्सपायरी वाला सही सिंबल (सिंबल-मास्टर NSE_CD से)","लॉट साइज़ और टिक साइज़","फ्यूचर्स भाव और कैंडल"]};
+const glF=u=>u[2]==="USA"||u[0]==="NIKKEI";
+const provCard=()=>{const t=getT(),eq=LIVE.ok?"CONNECTED · असली NSE भाव आ रहे हैं":(t?"API ERROR / भाव नहीं मिले":"LOGIN REQUIRED");
+const rows={EQ:["Equity API","FYERS (NSE)",eq],FO:["F&O API","FYERS (NSE F&O)","API NOT CONNECTED (चरण 2)"],MCX:["MCX API","FYERS (MCX)","API NOT CONNECTED (चरण 2)"],CUR:["Currency API","FYERS (NSE करेंसी)","API NOT CONNECTED (चरण 2)"],GL:["Global API","कोई प्रोवाइडर चुना नहीं","API NOT CONNECTED · प्रोवाइडर और चाबी चाहिए"]}[MK];
+return`<div class="c" style="margin:8px 0"><div class="k">${rows[0]}</div><div class="note">स्रोत: ${rows[1]}</div><div class="note"><b>स्टेटस: ${rows[2]}</b></div><div class="note">चाबियाँ सिर्फ Cloudflare Worker के सीक्रेट में रहती हैं, यहाँ कभी नहीं दिखतीं।</div></div>`};
+const mkListHtml=()=>{const q=MQ.trim().toUpperCase();
+if(MK==="GL"){const L=U.filter(glF).filter(u=>!q||u[0].includes(q)||u[1].toUpperCase().includes(q)).map(row);return L.length?L.map(x=>`<div class="row" onclick="openSym('${x.u[0]}')"><div style="min-width:0"><b>${x.u[0]}</b><div class="note">${x.u[1]} · ${istat(x.u[0]).short}</div></div><div style="text-align:right"><b>${x.u[4]}${f(x.p)}</b><div>${pc(x.ch)}</div></div></div>`).join(""):`<div class="note" style="padding:10px 0">कुछ नहीं मिला</div>`}
+const L=(MKI[MK]||[]).filter(i=>!q||i[0].includes(q)||i[1].toUpperCase().includes(q));
+return L.length?L.map(i=>`<div class="row" onclick="MSEL='${i[0]}';repaint()"><div style="min-width:0"><b>${i[1]}</b><div class="note">${i[2]}</div></div><div class="note">API NOT CONNECTED</div></div>`).join(""):`<div class="note" style="padding:10px 0">कुछ नहीं मिला</div>`};
+const mkDetail=()=>{const i=(MKI[MK]||[]).find(x=>x[0]===MSEL);if(!i)return"";
+return`<div class="c" style="margin:8px 0"><div class="k">${i[1]}</div><div class="v">—</div><div class="note"><b>LIVE DATA UNAVAILABLE · API NOT CONNECTED</b></div><div class="note">सिंबल का रूप: ${i[2]} (YY और MMM एक्सपायरी से भरेंगे)</div><div class="note" style="margin-top:6px">असली डेटा के लिए चाहिए:</div>${MKNEED[MK].map(x=>`<div class="note">• ${x}</div>`).join("")}<div class="note" style="margin-top:6px">कोई नकली भाव या सिग्नल नहीं दिखाया जाता। डेटा जुड़ने पर इस इंस्ट्रूमेंट के लॉट/टिक/एक्सपायरी के हिसाब से ही हिसाब चलेगा, शेयर की क्वांटिटी वाला हिसाब यहाँ लागू नहीं होगा।</div></div>`};
+window.mkList=()=>{const e=document.getElementById("mkl");if(e)e.innerHTML=mkListHtml()};
+window.setMK=m=>{MK=m;MSEL="";MQ="";repaint()};
+V.home=()=>{const bar=`<div class="tabs">${MKTS.map(m=>`<button class="${m[0]===MK?"on":""}" onclick="setMK('${m[0]}')">${m[1]}</button>`).join("")}</div>`;
+if(MK==="EQ"){MKF=u=>u[2]==="India";try{return bar+V.homeEQ()}finally{MKF=null}}
+return bar+provCard()+`<input id="mkq" placeholder="🔍 ${MK==="GL"?"US शेयर / ग्लोबल इंडेक्स खोजें":(MKN[MK]||"")+" खोजें"}" value="${esc(MQ)}" oninput="MQ=this.value;mkList()" style="margin-bottom:8px">${mkDetail()}<div class="c" id="mkl" style="padding:0 12px">${mkListHtml()}</div>`};
+
 let TAB="watch";
-V.home=()=>{const A=ALL(),isIx=x=>["NIFTY50","BANKNIFTY"].includes(x.u[0]),ix=A.filter(x=>["NIFTY50","BANKNIFTY","NIKKEI","GOLD"].includes(x.u[0])),
+V.homeEQ=()=>{const A=ALL(),isIx=x=>["NIFTY50","BANKNIFTY"].includes(x.u[0]),ix=A.filter(x=>["NIFTY50","BANKNIFTY","NIKKEI","GOLD"].includes(x.u[0])),
 L={watch:wlRows(A,isIx),gain:[...A].sort((a,b)=>b.ch-a.ch),lose:[...A].sort((a,b)=>a.ch-b.ch),act:[...A].sort((a,b)=>b.d[b.d.length-1].v-a.d[a.d.length-1].v)},
 rw=x=>`<div class="row" onclick="openSym('${x.u[0]}')"><div style="min-width:0"><b>${x.u[0]}</b><div class="note">${x.u[1]} · ${tg(x.u[0])}</div></div><div style="width:64px">${x.d?sp(x.d.slice(-30).map(k=>k.c),64,26,x.ch>=0?"#2fc9a0":"#f2557a"):""}</div><div style="text-align:right"><b>${x.u[4]}${f(x.p)}</b><div>${pc(x.ch)}</div></div></div>`,
 tb=[["watch","वॉचलिस्ट"],["gain","टॉप गेनर्स"],["lose","टॉप लूज़र्स"],["act","एक्टिव"]];
