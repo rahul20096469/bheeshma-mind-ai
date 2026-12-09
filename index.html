@@ -206,10 +206,45 @@ const facts=U.filter(u=>q.toUpperCase().includes(u[0])).map(u=>{const a=analyse(
 prompt="आप ट्रेडिंग असिस्टेंट हैं। डेटा स्थिति: "+(LIVE.ok?"भारतीय भाव LIVE, बाकी और सारे चार्ट DEMO":"सारा DEMO")+"। DEMO को असली न बताएँ, सलाह या गारंटी न दें, हिंदी में छोटा जवाब दें।\nतथ्य:\n"+(facts||"कोई नहीं")+"\nपिछली बातचीत:\n"+hist+"\nयूज़र: "+q;
 let t;try{const r=await fetch(WORKER,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});const j=await r.json();t=j.text||JSON.stringify(j)}catch(e){t="Gemini से जुड़ नहीं पाया। साइट को अपने GitHub Pages लिंक से खोलिए।"}
 H.push({r:"a",t});ST.s("chat",H.slice(-60));const ty=$("#ty");if(ty)ty.remove();cb.insertAdjacentHTML("beforeend",bub({r:"a",t}));cb.scrollTop=cb.scrollHeight};
-const NAV=[["home","होम"],["analysis","एनालिसिस"],["scanner","स्कैनर"],["backtest","बैकटेस्ट"],["risk","रिस्क"],["journal","जर्नल"],["portfolio","पोर्टफोलियो"],["paper","पेपर ट्रेड"],["alerts","अलर्ट"],["news","न्यूज़"],["assist","असिस्टेंट"],["history","हिस्ट्री"],["more","और"]];
+/* ===== v10: API प्रबंधन पन्ना (पुराना डिज़ाइन वही; नया रूटिंग डैशबोर्ड से अभी जुड़ा नहीं, पहले यहाँ असली टेस्ट) ===== */
+const APIM=[["EQ","INDIAN STOCKS"],["FO","F&O"],["MCX","COMMODITY (MCX)"],["CUR","CURRENCY"],["GL","GLOBAL"]];
+const APIP=[["","— कोई नहीं —"],["upstox","Upstox"],["fyers","FYERS"]];
+const APID={routes:{EQ:{p:"upstox",s:"fyers"},FO:{p:"upstox",s:""},MCX:{p:"upstox",s:""},CUR:{p:"upstox",s:""},GL:{p:"",s:""}},fo:true};
+const apic=()=>{const c=ST.g("apicfg",null);return c&&c.routes?c:JSON.parse(JSON.stringify(APID))};
+const apiKey=()=>{try{return localStorage.getItem("apk")||""}catch(e){return""}};
+async function pApi(path){try{const r=await fetch(WORKER+path,{headers:{"X-Access":apiKey(),"X-Fy-Token":getT()||""}});const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(e){}return{status:r.status,j,t}}catch(e){return{status:0,j:null,t:String(e&&e.message||e)}}}
+const apiTs=s=>s?new Date(s).toLocaleTimeString("hi-IN"):"—";
+V.api=()=>{const c=apic();
+const sel=(m,k)=>`<select onchange="apiSet('${m}','${k}',this.value)">${APIP.map(o=>`<option value="${o[0]}" ${o[0]===c.routes[m][k]?"selected":""}>${o[1]}</option>`).join("")}</select>`;
+return`<h2>API प्रबंधन</h2>
+<div class="c"><div class="k">एक्सेस पासवर्ड (APP_ACCESS_KEY)</div><input id="apk" type="password" placeholder="वही पासवर्ड जो Cloudflare में डाला" value="${esc(apiKey())}" style="margin:6px 0"><button class="b" onclick="apiSaveKey()">सेव</button> <span class="note" id="apkm"></span><div class="note" style="margin-top:6px">ये सिर्फ इसी फोन के ब्राउज़र में रहता है।</div></div>
+<div class="c"><div class="k">प्रोवाइडर स्टेटस</div><div id="aph" class="note" style="margin:6px 0;white-space:pre-wrap">रीफ्रेश दबाओ</div><button class="b" onclick="apiHealth()">स्टेटस रीफ्रेश</button></div>
+<div class="c"><div class="k">बाज़ार-वार प्रोवाइडर (सेव होता है)</div>${APIM.map(m=>`<div style="margin:8px 0"><b>${m[1]}</b><div class="note">प्राथमिक</div>${sel(m[0],"p")}<div class="note">द्वितीयक</div>${sel(m[0],"s")}</div>`).join("")}<label class="note" style="display:block;margin-top:8px"><input type="checkbox" style="width:auto" ${c.fo?"checked":""} onchange="apiFo(this.checked)"> ऑटोमैटिक फेलओवर ON (सिर्फ असली गड़बड़ी पर: रेट-लिमिट, टोकन/अनुमति, नेटवर्क, सर्वर)</label><div class="note" style="margin-top:6px"><b>ध्यान:</b> ये चुनाव अभी सिर्फ सेव होते हैं। डैशबोर्ड का डेटा अभी पुराने फायर्स रास्ते से ही आता है। नीचे का टेस्ट असली डेटा दे दे, तभी इसे डैशबोर्ड से जोड़ूँगा।</div></div>
+<div class="c"><div class="k">असली डेटा टेस्ट</div><div class="note">बाज़ार</div><select id="apt_m" onchange="apiPre()">${APIM.slice(0,4).map(m=>`<option value="${m[0]}">${m[1]}</option>`).join("")}</select><div class="note">सिंबल (कई हों तो कॉमा से)</div><input id="apt_s" value="RELIANCE,TCS,HDFCBANK"><div class="note">क्या</div><select id="apt_o"><option value="quotes">भाव (quotes)</option><option value="history">रोज़ाना कैंडल (history)</option></select><div class="note">प्रोवाइडर</div><select id="apt_p"><option value="upstox">सिर्फ Upstox (फेलओवर बंद)</option><option value="fyers">सिर्फ FYERS</option><option value="auto">ऑटो (प्राथमिक → द्वितीयक)</option></select><div style="margin-top:8px"><button class="b" onclick="apiTest()">टेस्ट चलाओ</button></div><pre id="apo" class="note" style="white-space:pre-wrap;margin-top:8px">नतीजा यहाँ दिखेगा</pre></div>`};
+window.apiSaveKey=()=>{try{localStorage.setItem("apk",$("#apk").value.trim());$("#apkm").textContent="सेव हो गया"}catch(e){$("#apkm").textContent="सेव नहीं हुआ"}};
+window.apiSet=(m,k,v)=>{const c=apic();c.routes[m][k]=v;ST.s("apicfg",c)};
+window.apiFo=v=>{const c=apic();c.fo=!!v;ST.s("apicfg",c)};
+window.apiPre=()=>{const P={EQ:"RELIANCE,TCS,HDFCBANK",FO:"NIFTY",MCX:"GOLD",CUR:"USDINR"};$("#apt_s").value=P[$("#apt_m").value]||""};
+window.apiHealth=async()=>{const el=$("#aph");el.textContent="जाँच रहा हूँ…";const r=await pApi("/p/health");
+if(!r.j){el.textContent="वर्कर से जवाब नहीं (HTTP "+r.status+"): "+r.t.slice(0,120);return}
+if(!r.j.ok){el.textContent="अनुमति नहीं (HTTP "+r.status+"): पासवर्ड जाँचो";return}
+const L=Object.entries(r.j.providers).map(([k,p])=>`${k.toUpperCase()}: ${p.configured?"चाबी जुड़ी":"चाबी नहीं"} · सफल ${p.ok} · एरर ${p.errors} · आख़िरी सफल ${apiTs(p.lastSuccess)} · पिछले मिनट में ${p.callsLastMinute}/${p.limits.m} माँग · बैकऑफ़ ${p.backoffSeconds}s\n   आख़िरी एरर: ${p.lastError?p.lastError.kind+" — "+p.lastError.msg+" ("+apiTs(p.lastError.at)+")":"—"}\n   समर्थित: ${r.j.supportedSegments[k].join(", ")}`);
+el.textContent=L.join("\n")+"\nएक्सेस: "+r.j.access+"\nकैश: "+r.j.cacheScope+"\nग्लोबल प्रोवाइडर: "+r.j.globalProvider};
+window.apiTest=async()=>{const el=$("#apo"),m=$("#apt_m").value,s=$("#apt_s").value.trim(),o=$("#apt_o").value,p=$("#apt_p").value;el.textContent="माँग भेज रहा हूँ…".replace("रहा हूँ","रहा हूँ");
+const q=o==="quotes"?"symbols="+encodeURIComponent(s):"symbol="+encodeURIComponent(s.split(",")[0]);
+const r=await pApi("/p/"+o+"?market="+m+"&"+q+"&provider="+p+(p==="auto"&&!apic().fo?"&failover=0":""));
+const j=r.j;if(!j){el.textContent="HTTP "+r.status+" — जवाब JSON नहीं:\n"+r.t.slice(0,200);return}
+let t="HTTP "+r.status+"\n";
+if(!j.ok){t+="स्थिति: "+(j.status||j.kind)+"\nकारण: "+j.kind+" — "+(j.message||"")+"\n";(j.trail||[]).forEach(x=>t+="  • "+x.provider+": "+x.kind+(x.msg?" ("+x.msg+")":"")+"\n");el.textContent=t+"(नकली/DEMO डेटा नहीं दिखाया गया)";return}
+t+="प्रोवाइडर: "+j.provider+" · स्रोत: "+j.source+" (असली)\nफ़ेच समय: "+apiTs(j.fetchedAt)+"\n"+(j.failover?"फेलओवर: "+j.failover.reason+"\n":"");
+if(o==="quotes")(j.data||[]).forEach(d=>{t+=d.status?`• ${d.symbol}: ${d.status}\n`:`• ${d.symbol}: ${d.ltp} (पिछला बंद ${d.prevClose??"—"}) वॉल्यूम ${d.volume??"—"}${d.lotSize?" · लॉट "+d.lotSize:""}${d.expiry?" · एक्सपायरी "+d.expiry:""}\n   डेटा-समय ${d.ts||"—"}\n`});
+else{const c=(j.data&&j.data.candles)||[],a=c[0],z=c[c.length-1];t+=`कैंडल: ${c.length}${a?"\nपहली: "+new Date(a.t).toISOString().slice(0,10)+"\nआख़िरी: "+new Date(z.t).toISOString().slice(0,10)+" बंद "+z.c:""}\n`}
+el.textContent=t};
+
+const NAV=[["home","होम"],["analysis","एनालिसिस"],["scanner","स्कैनर"],["backtest","बैकटेस्ट"],["risk","रिस्क"],["journal","जर्नल"],["portfolio","पोर्टफोलियो"],["paper","पेपर ट्रेड"],["alerts","अलर्ट"],["news","न्यूज़"],["assist","असिस्टेंट"],["history","हिस्ट्री"],["api","API प्रबंधन"],["more","और"]];
 window.go=p=>{cur=p;$("#nav").innerHTML=NAV.map(n=>`<button class="${n[0]===p?'on':''}" onclick="go('${n[0]}')">${n[1]}</button>`).join("");$("#m").innerHTML=`<section>${V[p]()}</section>`;window.scrollTo(0,0)};
 /* ===== v4: Angel-One-style dashboard, side menu, auto refresh ===== */
-const IC={home:"🏠",analysis:"📈",scanner:"🔎",backtest:"🧪",risk:"🛡️",journal:"📓",portfolio:"💼",paper:"🎮",alerts:"🔔",news:"📰",assist:"💬",history:"🕘",more:"➕"};
+const IC={home:"🏠",analysis:"📈",scanner:"🔎",backtest:"🧪",risk:"🛡️",journal:"📓",portfolio:"💼",paper:"🎮",alerts:"🔔",news:"📰",assist:"💬",history:"🕘",api:"🔌",more:"➕"};
 window.drawer=o=>document.body.classList.toggle("mo",!!o);
 window.go=p=>{cur=p;$("#nav").innerHTML='<div class="k" style="padding:6px 10px">मेन्यू</div>'+NAV.map(n=>`<button class="${n[0]===p?"on":""}" onclick="go('${n[0]}')">${IC[n[0]]||""}  ${n[1]}</button>`).join("");$("#m").innerHTML=`<section>${V[p]()}</section>`;window.scrollTo(0,0);drawer(0)};
 function repaint(){$("#m").innerHTML=`<section style="animation:none">${V[cur]()}</section>`}
