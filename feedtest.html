@@ -1,0 +1,21 @@
+<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Feed Prototype Test (अलग पेज)</title>
+<style>body{font:14px system-ui;background:#0b0f14;color:#e6edf3;margin:0;padding:12px}input,select,button{font:inherit;padding:8px;margin:3px 0;border-radius:8px;border:1px solid #30363d;background:#161b22;color:#e6edf3;width:100%;box-sizing:border-box}button{background:#f5a623;color:#1a1205;font-weight:700;border:0}.c{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:10px;margin:8px 0}pre{white-space:pre-wrap;word-break:break-word;margin:0;font-size:12px}.n{color:#8b949e;font-size:12px}</style></head><body>
+<h3>Upstox WebSocket प्रोटोटाइप टेस्ट (प्रोडक्शन ऐप से अलग)</h3>
+<div class="c"><div class="n">Worker का पता (जैसे bheeshma-feed-proto.NAAM.workers.dev)</div><input id="host" placeholder="bheeshma-feed-proto.xxx.workers.dev"><div class="n">एक्सेस पासवर्ड (APP_ACCESS_KEY) — सिर्फ मेमोरी में रहता है, सेव नहीं होता</div><input id="key" type="password"><div class="n">मोड</div><select id="mode"><option value="ltpc">ltpc</option><option value="full">full</option></select>
+<button id="go">जुड़ो और RELIANCE, TCS, HDFCBANK सब्सक्राइब करो</button><button id="stop" style="background:#30363d;color:#e6edf3">बंद करो</button></div>
+<div class="c"><b>अपस्ट्रीम / कनेक्शन</b><pre id="st">—</pre></div><div class="c"><b>टिक (हर सिंबल की आख़िरी)</b><pre id="tk">—</pre></div><div class="c"><b>कैंडल (टिक से बनी, सिर्फ प्रोटोटाइप)</b><pre id="cd">—</pre></div><div class="c"><b>लॉग</b><pre id="lg"></pre></div>
+<script>
+let ws=null;const $=s=>document.querySelector(s),T={},C=[];const lg=x=>{const e=$("#lg");e.textContent=(new Date().toLocaleTimeString("en-GB")+" "+x+"\n"+e.textContent).slice(0,3000)};
+const ist=ms=>new Date(ms).toLocaleTimeString("en-GB",{timeZone:"Asia/Kolkata"});
+function draw(){$("#tk").textContent=Object.values(T).map(t=>`${t.symbol}  ${t.ltp}  [${t.status}]\n  एक्सचेंज ${ist(t.exchangeTs)} · सर्वर-रिसीव ${ist(t.serverReceivedAt)} · उम्र ${Math.round(t.ageMs/1000)}s\n  ${t.provider} · ${t.dataSource} · कुंजी ${t.instrumentKey}`+(t.vtt!=null?` · vtt ${t.vtt}`:"")).join("\n\n")||"—";
+$("#cd").textContent=C.slice(-6).map(c=>`${c.symbol} ${ist(c.t)} O${c.o} H${c.h} L${c.l} C${c.c} वॉल्यूम ${c.volume===null?"—("+c.volumeBasis+")":c.volume} ${c.complete?"पूरी":"अधूरी"}`).join("\n")||"—"}
+$("#go").onclick=()=>{if(ws)ws.close();const h=$("#host").value.trim(),k=$("#key").value;if(!h||!k)return lg("पता और पासवर्ड भरो");ws=new WebSocket("wss://"+h+"/ws");
+ws.onopen=()=>{lg("कनेक्ट; ऑथ भेज रहा");ws.send(JSON.stringify({t:"auth",key:k}))};
+ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return lg("गैर-JSON संदेश अनदेखा")}
+ if(m.t==="auth_ok"){lg("ऑथ ठीक");ws.send(JSON.stringify({t:"sub",symbols:["RELIANCE","TCS","HDFCBANK"],mode:$("#mode").value}))}
+ else if(m.t==="tick"){T[m.symbol]=m;draw()}else if(m.t==="candle"){C.push(m);draw()}
+ else if(m.t==="status"){$("#st").textContent=JSON.stringify({upstream:m.upstream,segments:m.segments,clients:m.clients,subscriptions:m.subscriptions,rejected:m.rejected},null,1)}
+ else lg(JSON.stringify(m).slice(0,300))};
+ws.onclose=e=>lg("बंद (कोड "+e.code+")");ws.onerror=()=>lg("त्रुटि")};
+$("#stop").onclick=()=>{if(ws)ws.close();ws=null};
+</script></body></html>
