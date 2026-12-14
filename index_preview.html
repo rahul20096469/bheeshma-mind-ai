@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>BHEESHMA MIND AI (PREVIEW 3A-1)</title>
+<title>BHEESHMA MIND AI (PREVIEW 3A-4)</title>
 <style>
 :root{--bg:#0d1017;--cd:#151a25;--ln:#232b3b;--tx:#e8ecf4;--mu:#8b95a8;--up:#2fc9a0;--dn:#f2557a;--ac:#eba33a;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
@@ -99,8 +99,8 @@ ${LIVE.h[u[0]]?`<div class="c"><div class="sig ${a.rec}">${a.rec}</div> <span cl
 <div class="c"><div class="g"><div><div class="k">RSI(14)</div><div class="v">${f(a.r,1)}</div></div><div><div class="k">MACD</div><div class="v">${f(a.macd)}</div></div><div><div class="k">SMA20 / 50</div><div class="v">${f(a.s20[a.n],1)} / ${f(a.s50[a.n],1)}</div></div><div><div class="k">EMA20</div><div class="v">${f(a.e20[a.n],1)}</div></div><div><div class="k">बोलिंजर</div><div class="v">${f(a.bl,1)}–${f(a.bu,1)}</div></div><div><div class="k">सपोर्ट / रेज़िस्टेंस</div><div class="v">${f(a.sup,1)} / ${f(a.res,1)}</div></div></div></div>`}
 let flt="All";
 V.scanner=()=>{const L=U.filter(u=>flt==="All"||u[2]===flt).map(u=>{const d=data(u[0]),n=d.length-1,av=d.slice(-21,-1).reduce((s,x)=>s+x.v,0)/20;return{u,p:d[n].c,ch:(d[n].c/d[n-1].c-1)*100,v:d[n].v,vs:d[n].v/av}});
-const T=(t,arr,k)=>`<h3>${t}</h3><div class="c w"><table><tr><th>नाम</th><th>सिंबल</th><th>कीमत</th><th>%</th><th>वॉल्यूम (आज, अब तक)</th><th>मार्केट</th></tr>${arr.slice(0,10).map(x=>`<tr><td>${x.u[1]}</td><td>${x.u[0]}</td><td>${x.u[4]}${f(x.p)}</td><td>${pc(x.ch)}</td><td>${k?f(x.vs,1)+"x":f(x.v,0)}</td><td>${x.u[2]}</td></tr>`).join("")}</table></div>`;
-return`<h2>मार्केट स्कैनर</h2><div class="r">${["All","India","USA","Global"].map(m=>`<button class="b ${m===flt?'':'s'}" onclick="flt='${m}';go('scanner')">${m}</button>`).join("")}</div>${T("टॉप गेनर्स",[...L].sort((a,b)=>b.ch-a.ch))}${T("टॉप लूज़र्स",[...L].sort((a,b)=>a.ch-b.ch))}${T("सबसे एक्टिव",[...L].sort((a,b)=>b.v-a.v))}${T("वॉल्यूम शॉकर्स (औसत से गुना)",[...L].sort((a,b)=>b.vs-a.vs),1)}`};
+const T=(t,arr,k)=>`<h3>${t}</h3><div class="c w"><table><tr><th>नाम</th><th>सिंबल</th><th>कीमत</th><th>%</th><th>वॉल्यूम (आज, अब तक)</th><th>मार्केट</th></tr>${arr.slice(0,10).map(x=>`<tr><td>${x.u[1]}</td><td>${x.u[0]}</td><td>${x.u[4]}${f(x.p)}${wsScanCell(x.u[0])}</td><td>${pc(x.ch)}</td><td>${k?f(x.vs,1)+"x":f(x.v,0)}</td><td>${x.u[2]}</td></tr>`).join("")}</table></div>`;
+return`<h2>मार्केट स्कैनर</h2><div class="r">${["All","India","USA","Global"].map(m=>`<button class="b ${m===flt?'':'s'}" onclick="flt='${m}';go('scanner')">${m}</button>`).join("")}</div>${wsScanNote()}${T("टॉप गेनर्स",[...L].sort((a,b)=>b.ch-a.ch))}${T("टॉप लूज़र्स",[...L].sort((a,b)=>a.ch-b.ch))}${T("सबसे एक्टिव",[...L].sort((a,b)=>b.v-a.v))}${T("वॉल्यूम शॉकर्स (औसत से गुना)",[...L].sort((a,b)=>b.vs-a.vs),1)}`};
 V.backtest=()=>`<h2>AI बैकटेस्टिंग</h2><div class="r"><input id="bq" list="sl" value="TCS"><datalist id="sl">${U.map(u=>`<option value="${u[0]}">`).join("")}</datalist><button class="b" onclick="runB()">टेस्ट चलाएँ</button></div><div id="bo"></div>`;
 window.runB=()=>{const u=find($("#bq").value);if(!u){$("#bo").innerHTML=`<div class="c dn">सिंबल नहीं मिला।</div>`;return}const b=backtest(u[0]),B=b.best,W=b.worst;
 $("#bo").innerHTML=`<div class="c"><div class="g"><div><div class="k">कुल टेस्ट (अलग पैरामीटर)</div><div class="v">${b.all.length}</div></div><div><div class="k">ट्रेन में मुनाफे वाले</div><div class="v">${b.trWin}</div></div><div><div class="k">आउट-ऑफ-सैंपल में मुनाफे वाले</div><div class="v">${b.teWin}</div></div></div>
@@ -156,7 +156,7 @@ async function loadLive(){
   await fyAuthFromUrl();const t=getT();
   if(!t){LIVE.msg="LOGIN REQUIRED: "+(tokenState()==="EXPIRED"?"टोकन सुबह 6:30 IST पर खत्म हो गया":(LIVE.err||"फायर्स लॉगिन बाकी"));LIVE.t=new Date();paintStatus();if(cur==="home")repaint();return}
   ST.g("wl",[]).forEach(ensureU);
-  const ind=U.filter(u=>u[2]==="India").map(u=>u[0]).concat(ST.g("wl",[]).filter(x=>!U.some(u=>u[0]===x))).slice(0,50),H={"X-Fy-Token":t};
+  const ind=U.filter(u=>u[2]==="India").map(u=>u[0]).concat(ST.g("wl",[]).filter(x=>!U.some(u=>u[0]===x))).filter(s=>!wsOwn(s)).slice(0,50),H={"X-Fy-Token":t};
   const{status:qs,j}=await fyReq("/quotes?symbols="+ind.join(","),H);
   if(j.s!=="ok"||!j.d){const kk=apiKind(qs,j);if(kk==="AUTH")setT("");LIVE.msg="API ERROR ("+kk+"): "+String(j.message||j.error||"टोकन खत्म, फिर लॉगिन करें").slice(0,90);LIVE.t=new Date();paintStatus();if(kk!=="AUTH")schedRetry();if(cur==="home")repaint();return}
   let n=0;j.d.forEach(x=>{const k=ind.find(s=>fyName(s)===x.n);if(k&&x.s==="ok"&&x.v){LIVE.q[k]={p:+x.v.lp,ch:+x.v.chp,v:+x.v.volume,pc:null,o:+x.v.open_price,h:+x.v.high_price,l:+x.v.low_price,tt:+x.v.tt,t:new Date(),vts:Date.now()};n++}});
@@ -167,30 +167,30 @@ async function loadLive(){
 }
 loadLive=(f0=>async function(){if(loadingNow)return;loadingNow=true;LIVE.loading=true;paintStatus();try{await f0()}finally{loadingNow=false;LIVE.loading=false;paintStatus();if(typeof cur!=="undefined"&&cur==="home")repaint()}})(loadLive);
 function paintStatus(){const ps=pillState(),b=document.querySelector(".demo");if(b){b.textContent=ps.text;b.style.color=ps.col;b.style.borderColor=ps.col}
-  const f2=document.getElementById("ft");if(f2){const mk=ps.mk;f2.textContent="बाज़ार (NSE): "+mk.label+" ("+mk.reason+") · डेटा: "+ps.text.split(" · ")[1]+" · स्रोत: FYERS (NSE शेयर/इंडेक्स), बाकी बाज़ार: DEMO · भाव अंतिम बार लाया गया (IST): "+(LIVE.t?LIVE.t.toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}):"—")+(ps.detail?" · "+ps.detail:"")+" · कोई निवेश सलाह नहीं"}
+  const f2=document.getElementById("ft");if(f2){const mk=ps.mk;f2.textContent="बाज़ार (NSE): "+mk.label+" ("+mk.reason+") · डेटा: "+ps.text.split(" · ")[1]+" · स्रोत: "+wsFootSrc()+" · भाव अंतिम बार लाया गया (IST): "+(LIVE.t?LIVE.t.toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}):"—")+(ps.detail?" · "+ps.detail:"")+" · कोई निवेश सलाह नहीं"}
 }
 window.refreshLive=loadLive;
 /* ===== v3: dashboard, reel scanner, indicator charts, chat ===== */
 const esc=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;");
 const sp=(v,w,h,c)=>{const mn=Math.min(...v),mx=Math.max(...v),y=x=>h-2-(x-mn)/(mx-mn||1)*(h-4);return`<svg viewBox="0 0 ${w} ${h}" style="height:${h}px"><polyline fill="none" stroke="${c}" stroke-width="1.6" points="${v.map((x,i)=>`${i/(v.length-1)*w},${y(x)}`).join(" ")}"/></svg>`};
-function row(u){const d=data(u[0]),n=d.length-1,L=LIVE.q[u[0]],ch=L&&isFinite(L.ch)?L.ch:(d[n].c/d[n-1].c-1)*100;return{u,p:L&&isFinite(L.p)?L.p:d[n].c,ch,d,live:!!L}}
+function row(u){const d=data(u[0]),n=d.length-1,L=LIVE.q[u[0]],ch=L&&isFinite(L.ch)?L.ch:(L&&L.src==="UPSTOX_WEBSOCKET"?NaN:(d[n].c/d[n-1].c-1)*100);return{u,p:L&&isFinite(L.p)?L.p:d[n].c,ch,d,live:!!L}}
 let MKF=null;const ALL=()=>U.filter(u=>!MKF||MKF(u)).map(row);
 V.home=()=>{const A=ALL(),idx=A.filter(x=>["NIFTY50","BANKNIFTY","NIKKEI","GOLD"].includes(x.u[0])),g=[...A].sort((a,b)=>b.ch-a.ch),mx=Math.max(...A.map(x=>Math.abs(x.ch)),.1);
 const bar=x=>`<div class="r" style="align-items:center;margin-bottom:6px;flex-wrap:nowrap"><span style="flex:0 0 92px">${x.u[0]}</span><div style="flex:1;background:var(--ln);height:8px;border-radius:9px;overflow:hidden"><div style="width:${Math.abs(x.ch)/mx*100}%;height:100%;background:${x.ch>=0?'var(--up)':'var(--dn)'}"></div></div><span style="flex:0 0 64px;text-align:right">${pc(x.ch)}</span></div>`;
 return`<h2>डैशबोर्ड</h2><div class="g">${idx.map(x=>`<div class="c"><div class="k">${x.u[1]} · ${tg(x.u[0])}</div><div class="v">${x.u[4]}${f(x.p)}</div>${pc(x.ch)}${sp(x.d.slice(-40).map(k=>k.c),120,34,x.ch>=0?"#2fc9a0":"#f2557a")}</div>`).join("")}</div><div class="g"><div class="c"><h3>टॉप गेनर्स</h3>${g.slice(0,5).map(bar).join("")}</div><div class="c"><h3>टॉप लूज़र्स</h3>${g.slice(-5).reverse().map(bar).join("")}</div></div><button class="b" onclick="refreshLive()">लाइव भाव ताज़ा करें</button> <a class="b" style="display:inline-block;text-decoration:none" href="${WORKER}/login">फायर्स लॉगिन (रोज़ एक बार)</a><p class="note">LIVE तभी लिखा आता है जब फायर्स से भाव मिलें, वरना DEMO।</p>`};
 const oldSc=V.scanner;
-V.scanner=()=>{const A=ALL().filter(x=>flt==="All"||x.u[2]===flt),n=A.length||1,up=A.filter(x=>x.ch>=0).length,dn=A.length-up,s=[...A].sort((a,b)=>b.ch-a.ch),H=330;
+V.scanner=()=>{const A=ALL().filter(x=>flt==="All"||x.u[2]===flt).filter(wsRankOk),n=A.length||1,up=A.filter(x=>x.ch>=0).length,dn=A.length-up,s=[...A].sort((a,b)=>b.ch-a.ch),H=330;
 const lane=(arr,y0,col)=>arr.map((x,i)=>{const y=y0+i*28+14;return`<path d="M184 ${H/2} C 300 ${H/2},300 ${y},400 ${y}" fill="none" stroke="${col}" stroke-width="1.6" opacity=".7"/><rect x="400" y="${y-12}" width="170" height="24" rx="5" fill="${col}" fill-opacity=".18" stroke="${col}"/><text x="408" y="${y+5}" fill="#e8ecf4" font-size="12">${x.u[0]}  ${x.ch>=0?'+':''}${f(x.ch)}%</text>`}).join("");
-const fl=`<div class="c"><svg viewBox="0 0 580 ${H}" style="height:auto"><text x="10" y="40" fill="#2fc9a0" font-size="12">▲ BULLISH</text><text x="10" y="78" fill="#2fc9a0" font-size="34" font-weight="700">${up}</text><text x="10" y="${H-50}" fill="#f2557a" font-size="12">▼ BEARISH</text><text x="10" y="${H-14}" fill="#f2557a" font-size="34" font-weight="700">${dn}</text><rect x="170" y="10" width="14" height="${Math.max(2,(H-20)*up/n-3)}" fill="#2fc9a0"/><rect x="170" y="${10+(H-20)*up/n}" width="14" height="${Math.max(2,(H-20)*dn/n-3)}" fill="#f2557a"/>${lane(s.slice(0,5),0,"#2fc9a0")}${lane(s.slice(-5).reverse(),H-150,"#f2557a")}</svg><div class="note">${pillState().text} · बाकी बाज़ार DEMO</div></div>`;
+const fl=`<div class="c"><svg viewBox="0 0 580 ${H}" style="height:auto"><text x="10" y="40" fill="#2fc9a0" font-size="12">▲ BULLISH</text><text x="10" y="78" fill="#2fc9a0" font-size="34" font-weight="700">${up}</text><text x="10" y="${H-50}" fill="#f2557a" font-size="12">▼ BEARISH</text><text x="10" y="${H-14}" fill="#f2557a" font-size="34" font-weight="700">${dn}</text><rect x="170" y="10" width="14" height="${Math.max(2,(H-20)*up/n-3)}" fill="#2fc9a0"/><rect x="170" y="${10+(H-20)*up/n}" width="14" height="${Math.max(2,(H-20)*dn/n-3)}" fill="#f2557a"/>${lane(s.slice(0,5),0,"#2fc9a0")}${lane(s.slice(-5).reverse(),H-150,"#f2557a")}</svg><div class="note">${pillState().text} · बाकी बाज़ार DEMO${wsReelNote()}</div></div>`;
 const o=oldSc(),i=o.indexOf("<h3>");return o.slice(0,i)+fl+o.slice(i)};
 let IND=ST.g("ind",{rsi:1,macd:1,vol:1,sto:1});
 const ln=(v,mn,mx,h,c)=>`<polyline fill="none" stroke="${c}" stroke-width="1.5" points="${v.map((x,i)=>`${i/(v.length-1)*700},${h-(x-mn)/(mx-mn||1)*h}`).join(" ")}"/>`;
 const mini=(k,t,val,body)=>`<div class="c" id="m_${k}" style="${IND[k]?'':'display:none'}"><div class="k"><b>${t}</b> · ${val}</div><svg viewBox="0 0 700 90" style="height:90px">${body}</svg></div>`;
 chart=function(a){const N=70,W=700,H=300,d=a.d.slice(-N),c=a.c,m20=sma(c,20),sd=c.map((_,i)=>i<19?NaN:Math.sqrt(c.slice(i-19,i+1).reduce((p,x)=>p+(x-m20[i])**2,0)/20)),
 bu=m20.map((m,i)=>m+2*sd[i]).slice(-N),bl=m20.map((m,i)=>m-2*sd[i]).slice(-N),s20=m20.slice(-N),s50=sma(c,50).slice(-N),
-hi=Math.max(...d.map(x=>x.h),...bu),lo=Math.min(...d.map(x=>x.l),...bl),y=v=>8+(hi-v)/(hi-lo)*(H-16),w=W/N;
+hi=Math.max(...d.map(x=>x.h),...bu),lo=Math.min(...d.map(x=>x.l),...bl),y=v=>8+(hi-v)/(hi-lo)*(H-16),w=W/N,__cs=(window.__chs={hi,lo,H,W});
 const pl=(v,col,dash)=>`<polyline fill="none" stroke="${col}" stroke-width="1.4" ${dash?'stroke-dasharray="4 3"':''} points="${v.map((x,i)=>isFinite(x)?`${i*w+w/2},${y(x)}`:"").join(" ")}"/>`;
-const main=`<svg viewBox="0 0 ${W} ${H}">`+d.map((x,i)=>{const cx=i*w+w/2,col=x.c>=x.o?"#2fc9a0":"#f2557a";return`<line x1="${cx}" x2="${cx}" y1="${y(x.h)}" y2="${y(x.l)}" stroke="${col}"/><rect x="${cx-w*.32}" y="${y(Math.max(x.o,x.c))}" width="${w*.64}" height="${Math.max(1,Math.abs(y(x.o)-y(x.c)))}" fill="${col}"/>`}).join("")+pl(s20,"#eba33a")+pl(s50,"#6aa5ff")+pl(bu,"#8b95a8",1)+pl(bl,"#8b95a8",1)+`</svg>`;
+const main=`<svg viewBox="0 0 ${W} ${H}">`+d.map((x,i)=>{const cx=i*w+w/2,col=x.c>=x.o?"#2fc9a0":"#f2557a";return`<line x1="${cx}" x2="${cx}" y1="${y(x.h)}" y2="${y(x.l)}" stroke="${col}"/><rect x="${cx-w*.32}" y="${y(Math.max(x.o,x.c))}" width="${w*.64}" height="${Math.max(1,Math.abs(y(x.o)-y(x.c)))}" fill="${col}"/>`}).join("")+pl(s20,"#eba33a")+pl(s50,"#6aa5ff")+pl(bu,"#8b95a8",1)+pl(bl,"#8b95a8",1)+wsLiveLine(y,W,a)+`</svg>`;
 const R=rsi(c).slice(-N),e12=ema(c,12),e26=ema(c,26),M=e12.map((x,i)=>x-e26[i]),S=ema(M,9),Hh=M.map((x,i)=>x-S[i]),M7=M.slice(-N),S7=S.slice(-N),H7=Hh.slice(-N),mn=Math.min(...M7,...S7,...H7),mx=Math.max(...M7,...S7,...H7),z=90-(0-mn)/(mx-mn||1)*90;
 const K=c.map((_,i)=>{if(i<13)return NaN;const sl=a.d.slice(i-13,i+1),l=Math.min(...sl.map(x=>x.l)),h=Math.max(...sl.map(x=>x.h));return(c[i]-l)/(h-l||1)*100}),D=sma(K,3),K7=K.slice(-N),D7=D.slice(-N),vv=d.map(x=>x.v),vm=Math.max(...vv);
 const tg=[["rsi","RSI"],["macd","MACD"],["sto","स्टोकेस्टिक"],["vol","वॉल्यूम"]].map(([k,t])=>`<label class="note" style="margin-right:12px"><input type="checkbox" style="width:auto" ${IND[k]?"checked":""} onchange="IND['${k}']=this.checked;ST.s('ind',IND);document.getElementById('m_${k}').style.display=this.checked?'':'none'"> ${t}</label>`).join("");
@@ -262,8 +262,8 @@ put("\nसमाप्त\n")};
 /* ===== v11 · PHASE 3A-1: Upstox WebSocket — सिर्फ सेटिंग + कनेक्शन-स्टेटस पैनल =====
    यह हिस्सा LIVE / LIVE.q / LIVE.h / चार्ट / इंडिकेटर / eng() / Gemini / istat() को छूता या पढ़ता तक नहीं।
    ON हर बार पेज खुलने पर बंद (OFF) रहता है; सिर्फ पता (host) सेव होता है। पासवर्ड वही 'apk' है, कहीं दिखाया/सेव-कॉपी नहीं होता। */
-const WSSYMS=["RELIANCE","TCS","HDFCBANK"],WSFATAL=["SYMBOL_NOT_ALLOWED","INSTRUMENT_NOT_VERIFIED","BAD_SYMBOL_COUNT","UNKNOWN_TYPE"];
-const WSS={st:"OFF",why:"",att:0,max:8,ws:null,tm:null,hid:null,pause:false,want:false,fatal:false,lastMsg:0,nextAt:0,T:{},sub:[],up:null,seg:null,cli:null,rej:null,n:{tick:0,status:0,err:0,bad:0,candle:0}};
+var WSSYMS=["RELIANCE","TCS","HDFCBANK"],WSFATAL=["SYMBOL_NOT_ALLOWED","INSTRUMENT_NOT_VERIFIED","BAD_SYMBOL_COUNT","UNKNOWN_TYPE"];
+var WSS={claimed:false,prev:{},st:"OFF",why:"",att:0,max:8,ws:null,tm:null,hid:null,pause:false,want:false,fatal:false,lastMsg:0,nextAt:0,T:{},sub:[],up:null,seg:null,cli:null,rej:null,n:{tick:0,status:0,err:0,bad:0,candle:0}};
 const WSC=()=>{const c=ST.g("wsfeed",null);return{host:c&&typeof c==="object"?String(c.host||""):""}};
 const wsNorm=v=>String(v||"").trim().replace(/^(wss?|https?):\/\//i,"").replace(/[\/?#].*$/,"").toLowerCase();
 const wsHostOk=h=>/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/.test(h)&&h.includes(".")&&h.length<=120;
@@ -294,15 +294,15 @@ function wsMsg(data){
   if(!m||typeof m!=="object"||typeof m.t!=="string"){WSS.n.bad++;return wsDraw()}
   WSS.lastMsg=Date.now();
   if(m.t==="auth_ok"){wsSet("SUBSCRIBING","");try{WSS.ws.send(JSON.stringify({t:"sub",symbols:WSSYMS,mode:"ltpc"}))}catch(e){}}
-  else if(m.t==="sub_ok"){WSS.sub=Object.keys(m.resolved||{});WSS.att=0;wsSet("OPEN","")}
-  else if(m.t==="tick"){if(WSSYMS.includes(m.symbol)&&Number.isFinite(m.ltp)){WSS.n.tick++;WSS.T[m.symbol]={symbol:m.symbol,ltp:m.ltp,status:String(m.status||"?"),exchangeTs:+m.exchangeTs||0,rxServer:+m.serverReceivedAt||0,ageMs:+m.ageMs||0,provider:String(m.provider||""),src:String(m.dataSource||""),rx:performance.now()}}else WSS.n.bad++}
+  else if(m.t==="sub_ok"){WSS.sub=Object.keys(m.resolved||{});WSS.att=0;WSS.claimed=true;wsSet("OPEN","")}
+  else if(m.t==="tick"){if(WSSYMS.includes(m.symbol)&&Number.isFinite(m.ltp)){WSS.n.tick++;WSS.T[m.symbol]={symbol:m.symbol,ltp:m.ltp,status:String(m.status||"?"),exchangeTs:+m.exchangeTs||0,rxServer:+m.serverReceivedAt||0,ageMs:+m.ageMs||0,provider:String(m.provider||""),src:String(m.dataSource||""),rx:performance.now()};wsApply(m)}else WSS.n.bad++}
   else if(m.t==="status"){WSS.n.status++;WSS.up=m.upstream||null;WSS.seg=m.segments||null;WSS.cli=m.clients==null?null:m.clients;WSS.rej=m.rejected||null}
   else if(m.t==="candle"){WSS.n.candle++}
   else if(m.t==="error"){WSS.n.err++;if(WSFATAL.includes(m.code)){WSS.fatal=true;wsSet("ERROR",String(m.code)+(m.message?": "+String(m.message).slice(0,80):""));try{WSS.ws.close(1000)}catch(e){}return}WSS.why=String(m.code||"error")}
   wsDraw()}
 window.wsOn=()=>{WSS.want=true;WSS.fatal=false;WSS.att=0;WSS.pause=false;wsStart()};
 window.wsOff=()=>{WSS.want=false;clearTimeout(WSS.tm);clearTimeout(WSS.hid);const w=WSS.ws;WSS.ws=null;try{if(w)w.close(1000)}catch(e){}
-  WSS.T={};WSS.sub=[];WSS.up=null;WSS.seg=null;WSS.cli=null;WSS.rej=null;WSS.n={tick:0,status:0,err:0,bad:0,candle:0};WSS.lastMsg=0;wsSet("OFF","")};
+  WSS.T={};WSS.sub=[];WSS.up=null;WSS.seg=null;WSS.cli=null;WSS.rej=null;WSS.n={tick:0,status:0,err:0,bad:0,candle:0};WSS.lastMsg=0;const had=Object.keys(WSS.prev).length;for(const k of Object.keys(WSS.prev)){const q0=WSS.prev[k];if(q0)LIVE.q[k]=q0;else delete LIVE.q[k]}WSS.prev={};WSS.claimed=false;const g0=document.getElementById("wslayer");if(g0)g0.remove();wsRefreshTags();wsSet("OFF","");if(had){try{paintStatus();if(cur==="stock")repaint();if(getT())loadLive()}catch(e){}}};
 window.wsSaveHost=v=>{const h=wsNorm(v),e=document.getElementById("wsm");
   if(!wsHostOk(h)){if(e)e.textContent="पता सही नहीं (जैसे bheeshma-feed-proto.NAAM.workers.dev)";return}
   ST.s("wsfeed",{host:h});const i=document.getElementById("wsh");if(i)i.value=h;if(e)e.textContent="पता सेव हो गया: "+h};
@@ -311,7 +311,7 @@ document.addEventListener("visibilitychange",()=>{if(!WSS.want)return;
   else{clearTimeout(WSS.hid);if(WSS.pause){WSS.pause=false;WSS.att=0;wsStart()}}});
 function wsText(){const n=Date.now(),L=[];L.push("स्थिति: "+WSS.st+(WSS.why?" — "+WSS.why:""));
   if(WSS.st==="DISCONNECTED")L.push("अगली कोशिश: "+Math.max(0,Math.round((WSS.nextAt-n)/1000))+"s · प्रयास "+WSS.att+"/"+WSS.max);
-  L.push("आख़िरी संदेश: "+(WSS.lastMsg?Math.round((n-WSS.lastMsg)/1000)+" सेकंड पहले":"—"));
+  L.push("डैशबोर्ड में इन 3 शेयरों का भाव-लेखक: "+(WSS.claimed?"UPSTOX_WEBSOCKET (FYERS इन्हें नहीं लिखता)":"अभी FYERS (WebSocket ने अभी दावा नहीं किया)"));L.push("आख़िरी संदेश: "+(WSS.lastMsg?Math.round((n-WSS.lastMsg)/1000)+" सेकंड पहले":"—"));
   if(WSS.up)L.push("Worker→Upstox: "+WSS.up.connection+" · आज के संदेश "+WSS.up.msgToday+"/"+WSS.up.msgDailyCap+" · decode-त्रुटि "+WSS.up.decodeErrors+(WSS.up.lastError?" · आख़िरी एरर "+WSS.up.lastError.kind:""));
   if(WSS.seg)L.push("सेगमेंट: "+Object.entries(WSS.seg).map(([k,v])=>k+"="+v).join(", "));
   if(WSS.cli!=null)L.push("Worker के क्लाइंट: "+WSS.cli);
@@ -324,8 +324,73 @@ function wsText(){const n=Date.now(),L=[];L.push("स्थिति: "+WSS.st+(
   return L.join("\n")}
 function wsDraw(){const e=document.getElementById("wsp");if(e)e.textContent=wsText()}
 setInterval(wsDraw,1000);
-function wsCard(){const c=WSC();return`<div class="c"><div class="k">Upstox WebSocket फ़ीड (प्रयोग · चरण 3A-1)</div><div class="note" style="margin:6px 0">अभी सिर्फ कनेक्शन की जाँच। डैशबोर्ड के भाव, चार्ट, इंडिकेटर और AI इससे नहीं बदलते। पेज खुलने पर यह हमेशा OFF रहता है। टूटने पर अपने आप FYERS पर नहीं जाता।</div><div class="note">Worker का पता (जैसे bheeshma-feed-proto.NAAM.workers.dev)</div><input id="wsh" value="${esc(c.host)}" placeholder="bheeshma-feed-proto.xxx.workers.dev"><div style="margin:8px 0"><button class="b" onclick="wsSaveHost($('#wsh').value)">पता सेव</button> <button class="b" onclick="wsOn()">ON</button> <button class="b" onclick="wsOff()" style="background:#30363d;color:#e6edf3">OFF</button></div><div class="note" id="wsm"></div><pre id="wsp" class="note" style="white-space:pre-wrap;margin-top:8px">${esc(wsText())}</pre></div>`}
+function wsCard(){const c=WSC();return`<div class="c"><div class="k">Upstox WebSocket फ़ीड (प्रयोग · चरण 3A-1)</div><div class="note" style="margin:6px 0">ON होने और पहली बार OPEN होने पर RELIANCE, TCS, HDFCBANK का भाव इसी WebSocket से आता है (बाकी शेयर FYERS से, कैंडल/इंडिकेटर पहले जैसे)। OFF करने पर पुराना FYERS सिस्टम लौट आता है। पेज खुलने पर हमेशा OFF। टूटने पर अपने आप FYERS पर नहीं जाता (DISCONNECTED / LAST KNOWN)।</div><div class="note">Worker का पता (जैसे bheeshma-feed-proto.NAAM.workers.dev)</div><input id="wsh" value="${esc(c.host)}" placeholder="bheeshma-feed-proto.xxx.workers.dev"><div style="margin:8px 0"><button class="b" onclick="wsSaveHost($('#wsh').value)">पता सेव</button> <button class="b" onclick="wsOn()">ON</button> <button class="b" onclick="wsOff()" style="background:#30363d;color:#e6edf3">OFF</button></div><div class="note" id="wsm"></div><pre id="wsp" class="note" style="white-space:pre-wrap;margin-top:8px">${esc(wsText())}</pre></div>`}
 
+
+/* ===== v12 · PHASE 3A-2: Upstox WS टिक → डैशबोर्ड (सिर्फ RELIANCE, TCS, HDFCBANK; LTPC) =====
+   नियम: LTPC में जो नहीं आता (o/h/l/volume) उसे गढ़ा नहीं जाता; कैंडल/इंडिकेटर (LIVE.h) अछूते; FYERS इन 3 शेयरों को तब नहीं लिखता जब WS ने दावा कर लिया हो। */
+function wsOwn(s){return !!(WSS&&WSS.want&&WSS.claimed&&WSSYMS&&WSSYMS.includes(s))}
+function wsIst(ms){return ms?new Date(ms).toLocaleTimeString("en-GB",{timeZone:"Asia/Kolkata"})+" IST":"—"}
+function wsPsrc(L){return L&&L.src==="UPSTOX_WEBSOCKET"?"UPSTOX_WEBSOCKET (LTPC) · Exchange timestamp "+wsIst(L.wsEx)+" · Server received "+wsIst(L.wsSrv):"FYERS API"}
+function wsFootSrc(){return WSS&&WSS.want&&WSS.claimed?"UPSTOX_WEBSOCKET (RELIANCE, TCS, HDFCBANK) + FYERS (बाकी NSE), बाकी बाज़ार: DEMO":"FYERS (NSE शेयर/इंडेक्स), बाकी बाज़ार: DEMO"}
+function wsApply(m){const s=m.symbol;if(!wsOwn(s))return;
+  const ex=+m.exchangeTs,px=+m.ltp;if(!(px>0)||!Number.isFinite(ex)||ex<1e12)return;
+  const c0=LIVE.q[s],isWs=!!(c0&&c0.src==="UPSTOX_WEBSOCKET");
+  if(isWs&&ex<c0.wsEx)return;
+  if(!(s in WSS.prev))WSS.prev[s]=c0?Object.assign({},c0):null;
+  const pcl=+m.prevClose,q=c0||{};
+  if(!isWs&&c0&&isFinite(c0.o))q.ohlcAsOf=c0.t;
+  Object.assign(q,{p:px,ch:pcl>0?(px/pcl-1)*100:NaN,tt:Math.floor(ex/1000),t:new Date(+m.serverReceivedAt||Date.now()),src:"UPSTOX_WEBSOCKET",wsEx:ex,wsSrv:+m.serverReceivedAt||0,wsPerf:performance.now(),wsAge0:+m.ageMs||0,wsSt:String(m.status||""),wsPc:pcl>0?pcl:null});
+  LIVE.q[s]=q}
+function wsIstat(s,o){o.src="UPSTOX_WEBSOCKET";const L=LIVE.q[s],has=!!(L&&L.src==="UPSTOX_WEBSOCKET"),st=WSS.st,set=(k,t,why,x)=>Object.assign(o,{k,short:k,t,why},x||{});
+  if(!has){if(st==="ERROR")return set("ERROR","ERROR (Upstox WebSocket)",WSS.why||"कनेक्शन त्रुटि",{fallback:true});
+    if(st==="DISCONNECTED"||st==="PAUSED")return set("DISCONNECTED","DISCONNECTED (अभी तक कोई टिक नहीं आया)","WebSocket जुड़ा नहीं है",{fallback:true});
+    return set("LOADING","LOADING (Upstox WebSocket से पहला टिक आना बाकी)","WebSocket से भाव आ रहे हैं",{fallback:true})}
+  const age=(L.wsAge0||0)+(L.wsPerf!=null?performance.now()-L.wsPerf:0),ago=Math.round(age/1000),when=wsIst(L.wsEx);
+  if(st==="ERROR")return set("ERROR","ERROR · LAST KNOWN (अंतिम टिक "+when+")",WSS.why||"WebSocket त्रुटि",{lastKnown:true});
+  if(st!=="OPEN")return set("DISCONNECTED","DISCONNECTED · LAST KNOWN (अंतिम टिक "+when+")","WebSocket टूटा है, अपने आप FYERS पर नहीं जाता",{lastKnown:true});
+  const mk=o.mk,ss=L.wsSt;
+  if(ss==="HISTORICAL"||mk.st==="CLOSED"||mk.st==="HOLIDAY")return set("HISTORICAL","HISTORICAL · LAST AVAILABLE PRICE (अंतिम टिक "+when+")","बाज़ार बंद, आख़िरी उपलब्ध भाव",{lastTrade:sessDate(),lastKnown:true});
+  if(ss==="LIVE")return age>60000?set("STALE","STALE (टिक "+ago+" सेकंड पुराना)","60 सेकंड से नया टिक नहीं आया",{lastKnown:true}):set("LIVE","LIVE","Upstox WebSocket का ताज़ा टिक, बाज़ार खुला");
+  if(ss==="DELAYED")return set("DELAYED","DELAYED (टिक "+ago+" सेकंड पुराना)","सर्वर ने DELAYED बताया");
+  if(ss==="UNKNOWN")return set("LOADING","LOADING (बाज़ार-स्थिति आना बाकी)","सेगमेंट की स्थिति अभी नहीं आई");
+  return set("STALE","STALE ("+(ss||"?")+")","सर्वर के अनुसार भाव ताज़ा नहीं",{lastKnown:true})}
+function wsPriceHtml(s,L,u,x,cc){return`<div class="v" style="font-size:26px">${u[4]}${f(L.p)}</div>${isFinite(L.ch)?pc(L.ch):'<span class="note">बदलाव: — (पिछला बंद नहीं मिला)</span>'} <span class="note">· ${esc(x.t)}</span><div class="note">बाज़ार: <b>${x.mk.label}</b> (${esc(x.mk.reason)})${x.k==="HISTORICAL"?" · <b>LAST AVAILABLE PRICE</b>, LIVE नहीं":""}${x.lastKnown&&x.k!=="HISTORICAL"?" · <b>LAST KNOWN</b>, LIVE नहीं":""}<br>स्रोत: <b>UPSTOX_WEBSOCKET</b> (LTPC)<br>Exchange timestamp: ${wsIst(L.wsEx)}<br>Server received: ${wsIst(L.wsSrv)}${cc?"<br>अंतिम कारोबार तारीख: "+fmtD(sessDate())+" · आख़िरी पूरी कैंडल: "+cc.txt+" 15:30 IST (FYERS कैंडल)":""}</div>`}
+function wsOhlcNote(L){return L&&L.src==="UPSTOX_WEBSOCKET"?'<div class="note" style="margin-bottom:6px">⚠ Open/High/Low/Volume Upstox LTPC में नहीं आते। जो दिख रहा है वह WebSocket ON होने से पहले का FYERS snapshot ('+(L.ohlcAsOf?new Date(L.ohlcAsOf).toLocaleTimeString("en-GB",{timeZone:"Asia/Kolkata"})+" IST":"उपलब्ध नहीं")+') है, ताज़ा नहीं।</div>':""}
+function wsY(v,c){return Math.min(Math.max(8+(c.hi-v)/(c.hi-c.lo)*(c.H-16),8),c.H-8)}
+function wsLineState(s){const L=LIVE.q[s];if(!wsOwn(s)||!L||L.src!=="UPSTOX_WEBSOCKET"||!isFinite(L.p)||!(L.wsEx>0))return null;
+  const x=istat(s),u=find(s),M={LIVE:["UPSTOX LIVE PRICE","#c678ff","2 4"],DELAYED:["UPSTOX DELAYED PRICE","#8b95a8","1 6"],HISTORICAL:["UPSTOX LAST PRICE · HISTORICAL","#8b95a8","1 6"],STALE:["UPSTOX LAST KNOWN · STALE","#8b95a8","1 6"],DISCONNECTED:["UPSTOX LAST KNOWN · DISCONNECTED","#8b95a8","1 6"],ERROR:["UPSTOX LAST KNOWN · ERROR","#8b95a8","1 6"]},m=M[x.k];
+  return m?{k:x.k,p:L.p,cu:u?u[4]:"",lab:m[0],col:m[1],dash:m[2],ex:L.wsEx}:null}
+function wsLayerInner(st,c){if(!st)return"";const yy=wsY(st.p,c),ar=st.p>c.hi?"▲ ":st.p<c.lo?"▼ ":"",live=st.k==="LIVE",
+  txt=ar+st.lab+" "+st.cu+f(st.p)+(live?"":" · टिक "+wsIst(st.ex));
+  return`<line id="wslive" x1="0" x2="${c.W}" y1="${yy}" y2="${yy}" stroke="${st.col}" stroke-width="${live?1.6:1.2}" stroke-dasharray="${st.dash}"/><text id="wslivet" x="${c.W-4}" y="${yy<24?yy+14:yy-5}" text-anchor="end" font-size="11" font-weight="700" fill="${st.col}" style="stroke:var(--bg);stroke-width:3;paint-order:stroke">${esc(txt)}</text>`}
+function wsLiveLine(y,W,a){const s=typeof SEL!=="undefined"?SEL:"";if(!s||!wsOwn(s)||!a||a.d!==LIVE.h[s]||!window.__chs)return"";return`<g id="wslayer" data-sym="${s}">${wsLayerInner(wsLineState(s),window.__chs)}</g>`}
+function wsLineUpdate(){const g=document.getElementById("wslayer");if(!g)return;const s=g.getAttribute("data-sym");
+  if(s!==SEL||!wsOwn(s)){g.innerHTML="";g.removeAttribute("data-sig");return}
+  const c=window.__chs;if(!c)return;const st=wsLineState(s),sig=st?[st.k,st.p,c.hi,c.lo].join("|"):"";
+  if(g.getAttribute("data-sig")===sig)return;g.setAttribute("data-sig",sig);g.innerHTML=wsLayerInner(st,c)}
+function wsPaint(){if(!WSS||!WSS.want||!WSS.claimed||document.hidden)return;
+  document.querySelectorAll("[data-sym]").forEach(r=>{const s=r.getAttribute("data-sym");if(!wsOwn(s)){const st0=r.querySelector("[data-st]");if(st0){const h0=tg(s);if(st0.innerHTML!==h0)st0.innerHTML=h0}return}const L=LIVE.q[s],u=find(s);if(!L||L.src!=="UPSTOX_WEBSOCKET"||!u)return;
+    const px=r.querySelector("[data-px]"),ch=r.querySelector("[data-chg]"),st=r.querySelector("[data-st]");
+    if(px)px.textContent=u[4]+f(L.p);if(ch)ch.innerHTML=isFinite(L.ch)?pc(L.ch):'<span class="note">—</span>';if(st)st.innerHTML=tg(s);{const k=istat(s).k;r.style.opacity=k==="LIVE"||k==="HISTORICAL"?"":".55"}});
+  document.querySelectorAll("[data-sx]").forEach(e=>{const h=wsScanTag(e.getAttribute("data-sx"));if(e.textContent!==h)e.textContent=h});
+  if(cur==="stock"&&SEL&&wsOwn(SEL)&&LIVE.q[SEL]&&LIVE.q[SEL].src==="UPSTOX_WEBSOCKET"){const e=document.getElementById("sp");if(e)e.innerHTML=priceHtml(SEL)}
+  if(cur==="stock")wsLineUpdate();
+  paintStatus()}
+setInterval(wsPaint,1000);
+
+/* ===== v13 · PHASE 3A-4: वॉचलिस्ट / होम सूची / स्कैनर — स्रोत-टैग, वैध रैंकिंग, लक्षित अपडेट ===== */
+function wsRefreshTags(){document.querySelectorAll("[data-sym] [data-st]").forEach(e=>{const r=e.closest("[data-sym]");if(!r)return;e.innerHTML=tg(r.getAttribute("data-sym"));r.style.opacity=""});document.querySelectorAll("[data-sx]").forEach(e=>e.remove())}
+function wsClaimed(){return !!(WSS&&WSS.want&&WSS.claimed)}
+function wsRankOk(x){const s=x.u[0];if(!wsOwn(s))return true;const k=istat(s).k;return(k==="LIVE"||k==="HISTORICAL")&&isFinite(x.ch)}
+function wsSrcTag(t){return wsClaimed()?(t.src==="UPSTOX_WEBSOCKET"?" · UPSTOX WS":t.src==="FYERS"?" · FYERS":""):""}
+function wsScanTag(s){if(!wsClaimed())return"";const u=find(s);if(!u||u[2]!=="India")return"";const x=istat(s),L=LIVE.q[s];
+  if(x.src==="UPSTOX_WEBSOCKET"){if(!L||L.src!=="UPSTOX_WEBSOCKET")return"UPSTOX WS · पहला टिक बाकी ("+x.k+")";const ok=x.k==="LIVE"||x.k==="HISTORICAL";
+    return"UPSTOX WS · "+(ok?"":"LAST KNOWN ")+u[4]+f(L.p)+(isFinite(L.ch)?" ("+(L.ch>=0?"+":"")+f(L.ch)+"%)":"")+" · "+x.k}
+  return x.src==="FYERS"?"FYERS":""}
+function wsScanCell(s){const h=wsScanTag(s);return h?'<div class="note" data-sx="'+s+'">'+esc(h)+'</div>':""}
+function wsScanNote(){return wsClaimed()?'<div class="note" style="margin:6px 0">तालिकाओं की रैंकिंग पिछली पूरी कैंडल (FYERS/कैंडल-डेटा) पर है। RELIANCE, TCS, HDFCBANK का Upstox WebSocket भाव हर पंक्ति के नीचे अलग दिखता है। STALE या DISCONNECTED भाव को ताज़ा अवसर नहीं माना जाता।</div>':""}
+function wsReelNote(){return wsClaimed()?" · UPSTOX WS: "+WSSYMS.map(s=>{const q=LIVE.q[s];return s+" "+istat(s).k+(wsRankOk({u:[s],ch:q?q.ch:NaN})?"":" (गिनती से बाहर)")}).join(", "):""}
 const NAV=[["home","होम"],["analysis","एनालिसिस"],["scanner","स्कैनर"],["backtest","बैकटेस्ट"],["risk","रिस्क"],["journal","जर्नल"],["portfolio","पोर्टफोलियो"],["paper","पेपर ट्रेड"],["alerts","अलर्ट"],["news","न्यूज़"],["assist","असिस्टेंट"],["history","हिस्ट्री"],["api","API प्रबंधन"],["more","और"]];
 window.go=p=>{cur=p;$("#nav").innerHTML=NAV.map(n=>`<button class="${n[0]===p?'on':''}" onclick="go('${n[0]}')">${n[1]}</button>`).join("");$("#m").innerHTML=`<section>${V[p]()}</section>`;window.scrollTo(0,0)};
 /* ===== v4: Angel-One-style dashboard, side menu, auto refresh ===== */
@@ -361,8 +426,8 @@ return bar+provCard()+`<input id="mkq" placeholder="🔍 ${MK==="GL"?"US शे�
 
 let TAB="watch";
 V.homeEQ=()=>{const A=ALL(),isIx=x=>["NIFTY50","BANKNIFTY"].includes(x.u[0]),ix=A.filter(x=>["NIFTY50","BANKNIFTY","NIKKEI","GOLD"].includes(x.u[0])),
-L={watch:wlRows(A,isIx),gain:[...A].sort((a,b)=>b.ch-a.ch),lose:[...A].sort((a,b)=>a.ch-b.ch),act:[...A].sort((a,b)=>b.d[b.d.length-1].v-a.d[a.d.length-1].v)},
-rw=x=>`<div class="row" onclick="openSym('${x.u[0]}')"><div style="min-width:0"><b>${x.u[0]}</b><div class="note">${x.u[1]} · ${tg(x.u[0])}</div></div><div style="width:64px">${x.d?sp(x.d.slice(-30).map(k=>k.c),64,26,x.ch>=0?"#2fc9a0":"#f2557a"):""}</div><div style="text-align:right"><b>${x.u[4]}${f(x.p)}</b><div>${pc(x.ch)}</div></div></div>`,
+L={watch:wlRows(A,isIx),gain:[...A].filter(wsRankOk).sort((a,b)=>b.ch-a.ch),lose:[...A].filter(wsRankOk).sort((a,b)=>a.ch-b.ch),act:[...A].sort((a,b)=>b.d[b.d.length-1].v-a.d[a.d.length-1].v)},
+rw=x=>`<div class="row" data-sym="${x.u[0]}" onclick="openSym('${x.u[0]}')"><div style="min-width:0"><b>${x.u[0]}</b><div class="note">${x.u[1]} · <span data-st>${tg(x.u[0])}</span></div></div><div style="width:64px">${x.d?sp(x.d.slice(-30).map(k=>k.c),64,26,x.ch>=0?"#2fc9a0":"#f2557a"):""}</div><div style="text-align:right"><b data-px>${x.u[4]}${f(x.p)}</b><div data-chg>${pc(x.ch)}</div></div></div>`,
 tb=[["watch","वॉचलिस्ट"],["gain","टॉप गेनर्स"],["lose","टॉप लूज़र्स"],["act","एक्टिव"]];
 return`<input id="hq" placeholder="🔍 कोई भी NSE शेयर खोजें (नाम या सिंबल)" value="${esc(SQ)}" oninput="doSearch(this.value,'hs')" style="margin-bottom:8px"><div class="c" id="hs" style="padding:0 12px;${SQ.trim()?"":"display:none"}">${srHtml(SQ)}</div>${statusCard()}
 <div class="ix">${ix.map(x=>`<div class="c" onclick="openSym('${x.u[0]}')" style="cursor:pointer"><div class="k">${x.u[1]} · ${tg(x.u[0])}</div><div class="v">${x.u[4]}${f(x.p)}</div>${pc(x.ch)}${sp(x.d.slice(-40).map(k=>k.c),120,30,x.ch>=0?"#2fc9a0":"#f2557a")}</div>`).join("")}</div>
@@ -373,7 +438,7 @@ return`<input id="hq" placeholder="🔍 कोई भी NSE शेयर खो
 let pbusy=false;
 async function pollQuotes(){const mk=mkState("NSE");if(pbusy||document.hidden||!getT()||!Object.keys(LIVE.q).length||!(mk.st==="OPEN"||mk.st==="SPECIAL"||mk.st==="CAS")||blockLeft()>0)return;
   if(API.errStreak>0&&++API.skip<Math.min(Math.pow(2,API.errStreak),16))return;API.skip=0;pbusy=true;
-  try{const ks=Object.keys(LIVE.q).slice(0,50),{status:ps,j}=await fyReq("/quotes?symbols="+ks.join(","),{"X-Fy-Token":getT()});
+  try{const ks=Object.keys(LIVE.q).filter(s=>!wsOwn(s)).slice(0,50);if(!ks.length){pbusy=false;return}const{status:ps,j}=await fyReq("/quotes?symbols="+ks.join(","),{"X-Fy-Token":getT()});
     if(j.s==="ok"&&j.d){j.d.forEach(x=>{const k=ks.find(s=>fyName(s)===x.n);if(k&&x.s==="ok"&&x.v){const Q=LIVE.q[k];if(+x.v.volume!==Q.v){Q.vts=Date.now();if(Q.v!=null)Q.vmoved=true}Q.p=+x.v.lp;Q.ch=+x.v.chp;Q.v=+x.v.volume;Q.o=+x.v.open_price;Q.h=+x.v.high_price;Q.l=+x.v.low_price;Q.tt=+x.v.tt;Q.t=new Date()}});LIVE.t=new Date()}
     else if(apiKind(ps,j)==="AUTH")setT("");
     paintStatus();if((cur==="home"&&!SQ.trim())||cur==="scanner")repaint();else if(cur==="stock"&&SEL&&LIVE.q[SEL]){const e=document.getElementById("sp");if(e)e.innerHTML=priceHtml(SEL)}else if(cur==="diag")repaint()}catch(e){}pbusy=false}
@@ -396,12 +461,12 @@ async function ensureSym(s,force){
   if(LIVE.h[s]&&LIVE.q[s]&&!force){if(cur==="stock"&&SEL===s)repaint();return}
   SERR[s]="";LOAD[s]=1;if(cur==="stock"&&SEL===s)repaint();const H={"X-Fy-Token":getT()};
   const{j:qj}=await fyReq("/quotes?symbols="+s,H),x=qj.d&&qj.d[0];
-  if(qj.s==="ok"&&x&&x.s==="ok"&&x.v)LIVE.q[s]={p:+x.v.lp,ch:+x.v.chp,v:+x.v.volume,pc:null,o:+x.v.open_price,h:+x.v.high_price,l:+x.v.low_price,tt:+x.v.tt,t:new Date(),vts:Date.now()};
+  if(wsOwn(s)){}else if(qj.s==="ok"&&x&&x.s==="ok"&&x.v)LIVE.q[s]={p:+x.v.lp,ch:+x.v.chp,v:+x.v.volume,pc:null,o:+x.v.open_price,h:+x.v.high_price,l:+x.v.low_price,tt:+x.v.tt,t:new Date(),vts:Date.now()};
   else SERR[s]="Fyers API (भाव): "+String(qj.message||(x&&x.v&&x.v.errmsg)||qj.s||"जवाब खाली").slice(0,90);
   if(!SERR[s]){LIVE.t=new Date();paintStatus()}
   if(!SERR[s]){if(force){try{localStorage.removeItem("hc_"+s)}catch(e){}delete LIVE.h[s];VERR[s]=""}const h=await getHist(s,H);if(h.cs){const v=checkBars(h.cs);if(v.err)VERR[s]=v.err;else{VERR[s]="";LIVE.h[s]=v.bars}}else SERR[s]=h.err}
   LOAD[s]=0;if(cur==="stock"&&SEL===s)repaint()}
-function priceHtml(s){const L=LIVE.q[s],u=find(s),x=istat(s),ti=tsInfo(L),cc=lastCC(s);return`<div class="v" style="font-size:26px">${u[4]}${f(L.p)}</div>${pc(L.ch)} <span class="note">· ${x.t}</span><div class="note">बाज़ार: <b>${x.mk.label}</b> (${esc(x.mk.reason)})${x.k==="HISTORICAL"?" · <b>LAST AVAILABLE PRICE</b>, LIVE नहीं":""}<br>FYERS API · Data fetch time: ${ti.fetchTxt}<br>API timestamp: ${ti.apiTxt}${cc?"<br>अंतिम कारोबार तारीख: "+fmtD(sessDate())+" · आख़िरी पूरी कैंडल: "+cc.txt+" 15:30 IST":""}</div>`}
+function priceHtml(s){const L=LIVE.q[s],u=find(s),x=istat(s),ti=tsInfo(L),cc=lastCC(s);if(L.src==="UPSTOX_WEBSOCKET")return wsPriceHtml(s,L,u,x,cc);return`<div class="v" style="font-size:26px">${u[4]}${f(L.p)}</div>${pc(L.ch)} <span class="note">· ${x.t}</span><div class="note">बाज़ार: <b>${x.mk.label}</b> (${esc(x.mk.reason)})${x.k==="HISTORICAL"?" · <b>LAST AVAILABLE PRICE</b>, LIVE नहीं":""}<br>FYERS API · Data fetch time: ${ti.fetchTxt}<br>API timestamp: ${ti.apiTxt}${cc?"<br>अंतिम कारोबार तारीख: "+fmtD(sessDate())+" · आख़िरी पूरी कैंडल: "+cc.txt+" 15:30 IST":""}</div>`}
 V.stock=()=>{if(!SEL)return'<div class="note">कोई शेयर नहीं चुना। होम से खोजें।</div>';
   const u=find(SEL),inW=ST.g("wl",[]).includes(SEL),L=LIVE.q[SEL],d=LIVE.h[SEL],cu=u[4];
   const hd=`<div class="r" style="align-items:center;flex-wrap:nowrap;margin-bottom:6px"><button class="b s" style="flex:0 0 auto" onclick="go('home')">←</button><div style="flex:1;min-width:0"><b style="font-size:17px">${esc(SEL)}</b><div class="note">${esc(u[1])} · NSE</div></div><div style="position:relative;flex:0 0 auto"><button id="mn2" onclick="tgMenu()" aria-label="विकल्प">⋮</button><div id="dd" class="dd" style="display:none"><button onclick="menuAct('details')">View Stock Details</button><button onclick="menuAct('ai')">AI Full Analysis</button><button onclick="menuAct('wl')">${inW?"Remove from Watchlist":"Add to Watchlist"}</button><button onclick="menuAct('refresh')">Refresh Data</button></div></div></div>`;
@@ -410,7 +475,7 @@ V.stock=()=>{if(!SEL)return'<div class="note">कोई शेयर नही�
   if(VERR[SEL])return hd+`<div class="c"><b class="dn">Data Validation Error</b><p class="note">${esc(VERR[SEL])}</p><p class="note">इसलिए चार्ट और विश्लेषण रोके गए हैं। ⋮ में Refresh Data दबाइए।</p></div>`;if(!d||!L)return hd+`<div class="c"><b class="dn">डेटा उपलब्ध नहीं</b><p class="note">${esc(SERR[SEL]||"कारण पता नहीं")}</p><p class="note">सिंबल सही है और टोकन चालू है, तो ⋮ में Refresh Data दबाइए।</p></div>`;
   const a=analyse(SEL),n=d.length-1,cc=lastCC(SEL);SHOWN[SEL]=cc.k;
   return hd+`<div class="c" id="sp">${priceHtml(SEL)}</div><div class="c">${chart(a)}</div>
-<div class="c" id="det"><h3 style="margin-top:0">Stock Details</h3><div class="g"><div><div class="k">Open (आज, अब तक)</div><div class="v" style="font-size:15px">${cu}${f(L.o)}</div></div><div><div class="k">High (आज)</div><div class="v" style="font-size:15px">${cu}${f(L.h)}</div></div><div><div class="k">Low (आज)</div><div class="v" style="font-size:15px">${cu}${f(L.l)}</div></div><div><div class="k">पिछली पूरी कैंडल Close</div><div class="v" style="font-size:15px">${cu}${f(d[n].c)}</div></div><div><div class="k">वॉल्यूम</div><div class="v" style="font-size:15px">${f(L.v,0)}</div></div><div><div class="k">आख़िरी पूरी कैंडल</div><div class="v" style="font-size:15px">${cc.txt}</div></div></div></div>
+<div class="c" id="det"><h3 style="margin-top:0">Stock Details</h3>${wsOhlcNote(L)}<div class="g"><div><div class="k">Open (आज, अब तक)</div><div class="v" style="font-size:15px">${cu}${f(L.o)}</div></div><div><div class="k">High (आज)</div><div class="v" style="font-size:15px">${cu}${f(L.h)}</div></div><div><div class="k">Low (आज)</div><div class="v" style="font-size:15px">${cu}${f(L.l)}</div></div><div><div class="k">पिछली पूरी कैंडल Close</div><div class="v" style="font-size:15px">${cu}${f(d[n].c)}</div></div><div><div class="k">वॉल्यूम</div><div class="v" style="font-size:15px">${f(L.v,0)}</div></div><div><div class="k">आख़िरी पूरी कैंडल</div><div class="v" style="font-size:15px">${cc.txt}</div></div></div></div>
 <div id="ai">${AIRH[SEL]||""}</div><div class="note">⋮ मेन्यू से "AI Full Analysis" चलाइए। यह जानकारी है, निवेश सलाह या मुनाफे की गारंटी नहीं।</div>`};
 window.tgMenu=()=>{const e=document.getElementById("dd");if(e)e.style.display=e.style.display==="none"?"block":"none"};
 window.menuAct=k=>{tgMenu();
@@ -483,7 +548,7 @@ function mktOpen(){return mkState("NSE").open===true}
 function exOf(s){const u=find(s);if(!u||u[2]==="India")return"NSE";if(u[2]==="USA")return"NASDAQ";return s==="NIKKEI"?"TSE":"COMEX"}
 function tokenState(){const raw=rawT();if(!raw)return"NONE";const e=expT();return e&&Date.now()>=e?"EXPIRED":"OK"}
 function istat(s){const ex=exOf(s),mk=mkState(ex),o={sym:s,ex,mk,src:"DEMO",k:"DEMO",short:"DEMO",t:"DEMO (सिमुलेटेड, असली नहीं)",why:"इस बाज़ार का असली डेटा जुड़ा नहीं"};
-  if(ex!=="NSE")return o;o.src="FYERS";const L=LIVE.q[s],ts=tokenState(),er=API.lastErr,idx=s==="NIFTY50"||s==="BANKNIFTY",fb="; दिख रहा भाव DEMO फॉलबैक है";
+  if(ex!=="NSE")return o;if(wsOwn(s))return wsIstat(s,o);o.src="FYERS";const L=LIVE.q[s],ts=tokenState(),er=API.lastErr,idx=s==="NIFTY50"||s==="BANKNIFTY",fb="; दिख रहा भाव DEMO फॉलबैक है";
   const set=(k,short,t,why)=>Object.assign(o,{k,short,t,why});
   if(!L&&LIVE.loading){set("LOADING","LOADING","LOADING (भाव लाए जा रहे हैं)","फायर्स से भाव आ रहे हैं");o.fallback=true;return o}
   if(!L){if(ts!=="OK"){set("LOGIN REQUIRED","LOGIN REQUIRED","LOGIN REQUIRED ("+(ts==="EXPIRED"?"टोकन 6:30 AM IST पर खत्म":"फायर्स लॉगिन बाकी")+")","फायर्स टोकन नहीं"+fb);o.fallback=true}
@@ -500,10 +565,10 @@ function istat(s){const ex=exOf(s),mk=mkState(ex),o={sym:s,ex,mk,src:"DEMO",k:"D
   set("HISTORICAL","HISTORICAL","HISTORICAL · LAST AVAILABLE PRICE (अंतिम कारोबार: "+fmtD(sessDate())+")","बाज़ार बंद ("+mk.reason+"), आख़िरी उपलब्ध वास्तविक भाव");o.lastTrade=sessDate();return o}
 function dstat(s){const x=istat(s);return{k:x.k,t:x.t,why:x.why,mk:x.mk}}
 function pillState(){const mk=mkState("NSE"),ms={OPEN:"OPEN",CLOSED:"CLOSED",HOLIDAY:"HOLIDAY",SPECIAL:"SPECIAL",CAS:"CLOSING AUCTION"}[mk.st],ind=U.filter(u=>u[2]==="India").map(u=>istat(u[0])),c={};
-  ind.forEach(x=>c[x.k]=(c[x.k]||0)+1);const prio=["LOADING","LOGIN REQUIRED","API ERROR","UNAVAILABLE","DELAYED","LIVE","HISTORICAL"],kind=prio.find(k=>c[k])||"DEMO",nm=kind==="UNAVAILABLE"?"LIVE DATA UNAVAILABLE":kind,
+  ind.forEach(x=>c[x.k]=(c[x.k]||0)+1);const prio=["LOADING","LOGIN REQUIRED","API ERROR","ERROR","DISCONNECTED","UNAVAILABLE","STALE","DELAYED","LIVE","HISTORICAL"],kind=prio.find(k=>c[k])||"DEMO",nm=kind==="UNAVAILABLE"?"LIVE DATA UNAVAILABLE":kind,
   part=c[kind]<ind.length?" ("+c[kind]+"/"+ind.length+")":"",col=kind==="LIVE"?"var(--up)":kind==="HISTORICAL"||kind==="DELAYED"||kind==="LOADING"?"var(--ac)":"var(--dn)";
   return{text:"NSE "+ms+" · "+nm+part,kind,col,mk,detail:kind==="LOGIN REQUIRED"?"फायर्स लॉगिन चाहिए":kind==="API ERROR"&&API.lastErr?"API: "+API.lastErr.msg:""}}
-const tg=s=>{const t=istat(s),c=t.k==="LIVE"?"up":t.k==="HISTORICAL"||t.k==="DELAYED"||t.k==="LOADING"?"ac":"dn";return`<b class="${c}">${t.short}</b>${t.fallback?" · DEMO भाव":""}`};
+const tg=s=>{const t=istat(s),c=t.k==="LIVE"?"up":t.k==="HISTORICAL"||t.k==="DELAYED"||t.k==="LOADING"?"ac":"dn";return`<b class="${c}">${t.short}</b>${t.fallback?" · DEMO भाव":""}${t.lastKnown?" · LAST KNOWN":""}${wsSrcTag(t)}`};
 let rtry=0,rtimer=null,loadingNow=false;
 function schedRetry(){clearTimeout(rtimer);if(rtry>=6)return;const d=Math.min(15000*Math.pow(2,rtry),300000)*(.8+Math.random()*.4);rtry++;rtimer=setTimeout(()=>{if(!document.hidden&&tokenState()==="OK"&&!LIVE.ok)loadLive()},Math.max(d,blockLeft()+1000))}
 window.retryNow=()=>{const w=15000-(Date.now()-API.lastRetry);if(w>0){toast("बहुत जल्दी, "+Math.ceil(w/1000)+" सेकंड बाद कोशिश कीजिए");return}API.lastRetry=Date.now();rtry=0;loadLive()};
@@ -550,10 +615,10 @@ function checkBars(cs){const today=todayK(),seen=new Map();
   if(keep.length&&keep[keep.length-1]===today&&!(istMin()>=(today>=CAS_FROM?941:935)&&isTD(today))){keep.pop();notes.push("आज की अधूरी कैंडल हटाई गई")}
   return{bars:keep.map(k=>{const c=seen.get(k);return{t:c[0],o:c[1],h:c[2],l:c[3],c:c[4],v:+c[5]||0}}),notes}}
 function lastCC(s){const d=LIVE.h[s];if(!d||!d.length)return null;const k=dayK(d[d.length-1].t*1000);return{k,txt:fmtD(k)}}
-function tsInfo(L){const tt=+L.tt,fetched=L.t||LIVE.t||new Date(),marker=tt>1e9&&tt%86400===0,ttK=tt>1e9?dayK(tt*1000):null;
+function tsInfo(L){if(L&&L.src==="UPSTOX_WEBSOCKET"){const tt=+L.tt,fe=L.t||new Date();return{tt,ttK:dayK(tt*1000),marker:false,fetched:fe,fetchTxt:fe.toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST (सर्वर ने टिक पाया)",apiTxt:"Exchange timestamp (UPSTOX_WEBSOCKET): "+wsIst(L.wsEx)}}const tt=+L.tt,fetched=L.t||LIVE.t||new Date(),marker=tt>1e9&&tt%86400===0,ttK=tt>1e9?dayK(tt*1000):null;
   return{tt,ttK,marker,fetched,fetchTxt:fetched.toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST",
   apiTxt:tt>1e9?(marker?"tt = "+tt+" → तारीख "+fmtD(ttK)+"। यह 'दिन की शुरुआत' का मार्कर (05:30 AM IST) है, भाव का समय नहीं":"tt = "+tt+" → "+istD(tt*1000).toISOString().replace("T"," ").slice(0,19)+" IST (असत्यापित)"):"API ने कोई timestamp नहीं दिया"}}
-async function refreshQuote(s){const{j}=await fyReq("/quotes?symbols="+s,{"X-Fy-Token":getT()},{fresh:true}),x=j.d&&j.d[0];
+async function refreshQuote(s){if(wsOwn(s))return true;const{j}=await fyReq("/quotes?symbols="+s,{"X-Fy-Token":getT()},{fresh:true}),x=j.d&&j.d[0];
   if(j.s==="ok"&&x&&x.s==="ok"&&x.v){const Q=LIVE.q[s]||(LIVE.q[s]={});if(+x.v.volume!==Q.v){Q.vts=Date.now();if(Q.v!=null)Q.vmoved=true}Object.assign(Q,{p:+x.v.lp,ch:+x.v.chp,v:+x.v.volume,o:+x.v.open_price,h:+x.v.high_price,l:+x.v.low_price,tt:+x.v.tt,t:new Date()});LIVE.t=new Date();paintStatus();return true}return false}
 function lv(d,P){const W=4,b=d.slice(-120),hi=[],lo=[];
   for(let i=W;i<b.length-W;i++){const sl=b.slice(i-W,i+W+1);if(b[i].h===Math.max(...sl.map(x=>x.h)))hi.push(b[i].h);if(b[i].l===Math.min(...sl.map(x=>x.l)))lo.push(b[i].l)}
@@ -598,7 +663,7 @@ function eng(s){const u=find(s),L=LIVE.q[s],d0=LIVE.h[s],isIdx=s==="NIFTY50"||s=
   return{...base,sig,why,status,show,trade:sig==="BUY"||sig==="SELL",dir,side,setup,nb,nr,need,tot,bull,bear,cn,trend,ch20,P,en,trig,risk,sl:en-dir*risk,t1:en+dir*1.5*risk,t2:en+dir*2.5*risk,atr,vol:atr/P*100,
   rsi:R[n],macd:M[n],msig:S[n],hist:Hh[n],cross,e20:e20[n],s20:s20[n],s50:s50[n],hasVol,av,vs,lastV:last.v,bp,lv:lv(d,P),ds,open,
   atrPct:atr/P*100,tradeRiskPct:show?Math.abs(en-(en-dir*risk))/en*100:0,lastClose:last.c,lastK,lastDay:fmtD(lastK),ti:tsInfo(L),volReq:.8,sessK:sess,needK,
-  todayV:L.v,candles:d.length}}
+  todayV:L.v,candles:d.length,psrc:wsPsrc(L),exTs:L.src==="UPSTOX_WEBSOCKET"?L.wsEx:null}}
 function chgs(bv,sv,mode){const bk=v=>Math.min(20,v*(mode==="d"?.003:.0003)),brk=bk(bv)+bk(sv),txn=(bv+sv)*.0000325,sebi=(bv+sv)*.000001,stt=mode==="d"?(bv+sv)*.001:sv*.00025,stamp=bv*(mode==="d"?.00015:.00003),gst=.18*(brk+txn+sebi);return{brk,other:txn+sebi+stt+stamp+gst,total:brk+txn+sebi+stt+stamp+gst}}
 function chgsFut(bv,sv){const bk=v=>Math.min(20,v*.0003),brk=bk(bv)+bk(sv),stt=sv*.0005,gst=.18*brk;return{brk,other:stt+gst,total:brk+stt+gst}}
 function netAt(q,E,X,dir,mode){const bv=dir>0?q*E:q*X,sv=dir>0?q*X:q*E,g=dir*(X-E)*q,c=chgs(bv,sv,mode);return{g,c,n:g-c.total}}
@@ -640,7 +705,7 @@ function renderReport(r){const F=x=>r.cu+f(x),L1=k=>r.fmt?r.fmt[k]:F(r[k]),sc=r.
   rS=r.rsi>=70?tn(0,'<span class="ac">ज़्यादा खरीदा हुआ (Overbought) ●, उलटफेर का जोखिम</span>'):r.rsi<=30?tn(0,'<span class="ac">ज़्यादा बिका हुआ (Oversold) ●, उछाल की संभावना</span>'):tn(r.rsi>55?1:r.rsi<45?-1:0),
   lvl=(x,k)=>x?`${F(x.m)} · ${f(Math.abs(x.m-r.P)/r.P*100,1)}% दूर (${F(Math.abs(x.m-r.P))}) · ${x.n} बार परखा`:k,
   chk=l=>l.map(x=>`<div>${x[0]?"✅":"❌"} ${x[1]}</div>`).join(""),L=r.lv,
-  dtime=`<div class="note">डेटा स्रोत: FYERS API · बाज़ार: <b>${mkState(exOf(r.s)).label}</b> · डेटा स्थिति: <b>${ds.t}</b><br><b>चार अलग समय:</b><br>① Data Fetch Time (इस शेयर का भाव हमने कब लाया): ${r.ti.fetchTxt}<br>② API Timestamp: ${r.ti.apiTxt}<br>③ Last Complete Candle Date (FYERS candle से): <b>${r.lastDay}</b><br>④ Report Generated Time: ${r.genTxt||new Date().toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST"} · Analysis ID: ${esc(r.id||"—")}<br><b>भाव का असली समय API नहीं देता</b>, इसलिए LIVE की पहचान बाज़ार-स्थिति, API की तारीख और volume के बदलाव से होती है।<br>Daily कैंडल बंद 15:30 IST · कुल ${r.candles} कैंडल<br>अपेक्षित: ${fmtD(r.needK)} या उसके बाद${r.open?" · बाज़ार चालू है, आज की अधूरी कैंडल इंडिकेटर में शामिल नहीं":" · बाज़ार बंद है, पिछली असली Trading Session की कैंडल इस्तेमाल हुई"}</div>`,idLine=`<div class="note">Analysis ID: <b>${esc(r.id||"—")}</b> · Snapshot: ${r.genTxt||"—"} · इस रिपोर्ट के सभी हिस्सों में Entry, Stop Loss, Target और % इसी एक Snapshot से आते हैं</div>`;
+  dtime=`<div class="note">डेटा स्रोत: ${esc(r.psrc||"FYERS API")} · बाज़ार: <b>${mkState(exOf(r.s)).label}</b> · डेटा स्थिति: <b>${ds.t}</b><br><b>चार अलग समय:</b><br>① Data Fetch Time (इस शेयर का भाव हमने कब लाया): ${r.ti.fetchTxt}<br>② API Timestamp: ${r.ti.apiTxt}<br>③ Last Complete Candle Date (FYERS candle से): <b>${r.lastDay}</b><br>④ Report Generated Time: ${r.genTxt||new Date().toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST"} · Analysis ID: ${esc(r.id||"—")}<br>${r.exTs?"<b>भाव का Exchange timestamp Upstox से मिला है</b> (② में); LIVE तभी जब टिक ताज़ा और बाज़ार खुला हो।":"<b>भाव का असली समय API नहीं देता</b>, इसलिए LIVE की पहचान बाज़ार-स्थिति, API की तारीख और volume के बदलाव से होती है।"}<br>Daily कैंडल बंद 15:30 IST · कुल ${r.candles} कैंडल<br>अपेक्षित: ${fmtD(r.needK)} या उसके बाद${r.open?" · बाज़ार चालू है, आज की अधूरी कैंडल इंडिकेटर में शामिल नहीं":" · बाज़ार बंद है, पिछली असली Trading Session की कैंडल इस्तेमाल हुई"}</div>`,idLine=`<div class="note">Analysis ID: <b>${esc(r.id||"—")}</b> · Snapshot: ${r.genTxt||"—"} · इस रिपोर्ट के सभी हिस्सों में Entry, Stop Loss, Target और % इसी एक Snapshot से आते हैं</div>`;
   const act=r.sig==="BUY"?"खरीदारी की एंट्री की पुष्टि मिल चुकी है। नीचे के Stop Loss के साथ ही ट्रेड सोचिए।":r.sig==="SELL"?"बिकवाली की पुष्टि मिल चुकी है। कैश में बेचना (शॉर्ट) सिर्फ़ इंट्राडे में होता है।":r.sig==="WAIT"?"अभी एंट्री मत लीजिए, पुष्टि का इंतज़ार कीजिए।":"अभी कोई ट्रेड मत लीजिए।";
   const top=`<div class="c"><h3 style="margin-top:0;color:var(--ac)">AI Full Analysis · ${esc(r.s)}</h3>${idn}<div style="margin:10px 0"><span class="sig ${sc}">${r.sig}</span> <span class="note">Entry Status: ${esc(r.status)}</span></div><p><b>अभी क्या करें:</b> ${act}</p><p class="note">${esc(r.why)}।</p>${dtime}</div>`;
   const A=`<div class="c"><h3 style="margin-top:0">A. Stock Analysis (स्टॉक विश्लेषण)</h3>
@@ -679,7 +744,7 @@ function engSummary(r){const F=x=>r.cu+f(x,2);return r.show?`<div class="note"><
 function gemErr(t,j){if(!t&&j&&j.error)return"Gemini API त्रुटि: "+String(j.error.message||j.error).slice(0,100);if(!t)return"Gemini API से जवाब नहीं आया";
   if(/^Gemini अभी व्यस्त/.test(t))return"Gemini API व्यस्त है (rate limit/भीड़), थोड़ी देर बाद फिर कोशिश कीजिए";
   if(/^\s*\{[\s\S]*"error"/.test(t)){try{const e=JSON.parse(t).error;return"Gemini API त्रुटि "+(e.code||"")+": "+String(e.message||"").slice(0,100)}catch(e){return"Gemini API त्रुटि"}}return null}
-async function gemRun(s){const r=AIR[s];if(!r||r.bad)return;const F=x=>f(x,2),facts="शेयर/इंडेक्स: "+r.name+" ("+r.fy+", "+r.type+")\nAnalysis ID: "+r.id+"; आख़िरी पूरी Daily Candle: "+r.lastDay+"\nभाव: "+r.fmt.P+" (Fetch time "+r.ti.fetchTxt+", स्रोत FYERS, स्थिति "+r.ds.t+")\nSignal: "+r.sig+" ("+r.why+"), Entry Status: "+r.status+"\nRSI "+F(r.rsi)+", MACD "+F(r.macd)+", Signal Line "+F(r.msig)+", Histogram "+F(r.hist)+"\nEMA20 "+F(r.e20)+", SMA20 "+F(r.s20)+", SMA50 "+F(r.s50)+"\nट्रेंड: "+r.trend+"; कैंडल: "+r.cn+"\nVolume ताकत: "+(r.vs===null?"उपलब्ध नहीं":F(r.vs)+"x")+"; दबाव: "+(r.bp===null?"उपलब्ध नहीं":F(r.bp)+"% खरीदारी (अनुमानित)")+"\n"+(r.show?"Entry "+r.fmt.en+", Confirmation "+r.fmt.trig+", Stop Loss "+r.fmt.sl+", Target1 "+r.fmt.t1+", Target2 "+r.fmt.t2+"\nATR% (शेयर की औसत रोज़ की कीमत-चाल, पूंजी का नुकसान नहीं) "+F(r.atrPct)+"%, Trade Risk% (Entry से Stop Loss की दूरी) "+F(r.tradeRiskPct)+"%":"कोई ट्रेड सेटअप नहीं")+"\nSupport "+(r.lv.nS?F(r.lv.nS.m):"नहीं")+", Resistance "+(r.lv.nR?F(r.lv.nR.m):"नहीं")+"\nइंडिकेटर पैरामीटर: RSI 14, EMA 20, SMA 20, SMA 50, MACD 12/26/9, ATR 14, Volume औसत 20 दिन, Entry के लिए Volume शर्त 0.8x",
+async function gemRun(s){const r=AIR[s];if(!r||r.bad)return;const F=x=>f(x,2),facts="शेयर/इंडेक्स: "+r.name+" ("+r.fy+", "+r.type+")\nAnalysis ID: "+r.id+"; आख़िरी पूरी Daily Candle: "+r.lastDay+"\nभाव: "+r.fmt.P+" (Fetch time "+r.ti.fetchTxt+", स्रोत "+(r.psrc||"FYERS")+", स्थिति "+r.ds.t+")\nSignal: "+r.sig+" ("+r.why+"), Entry Status: "+r.status+"\nRSI "+F(r.rsi)+", MACD "+F(r.macd)+", Signal Line "+F(r.msig)+", Histogram "+F(r.hist)+"\nEMA20 "+F(r.e20)+", SMA20 "+F(r.s20)+", SMA50 "+F(r.s50)+"\nट्रेंड: "+r.trend+"; कैंडल: "+r.cn+"\nVolume ताकत: "+(r.vs===null?"उपलब्ध नहीं":F(r.vs)+"x")+"; दबाव: "+(r.bp===null?"उपलब्ध नहीं":F(r.bp)+"% खरीदारी (अनुमानित)")+"\n"+(r.show?"Entry "+r.fmt.en+", Confirmation "+r.fmt.trig+", Stop Loss "+r.fmt.sl+", Target1 "+r.fmt.t1+", Target2 "+r.fmt.t2+"\nATR% (शेयर की औसत रोज़ की कीमत-चाल, पूंजी का नुकसान नहीं) "+F(r.atrPct)+"%, Trade Risk% (Entry से Stop Loss की दूरी) "+F(r.tradeRiskPct)+"%":"कोई ट्रेड सेटअप नहीं")+"\nSupport "+(r.lv.nS?F(r.lv.nS.m):"नहीं")+", Resistance "+(r.lv.nR?F(r.lv.nR.m):"नहीं")+"\nइंडिकेटर पैरामीटर: RSI 14, EMA 20, SMA 20, SMA 50, MACD 12/26/9, ATR 14, Volume औसत 20 दिन, Entry के लिए Volume शर्त 0.8x",
   prompt="आप ट्रेडिंग असिस्टेंट हैं। नीचे सिर्फ़ ऐप के इंजन से जाँचे हुए आँकड़े हैं। इन्हीं के आधार पर आसान हिंदी में 5-6 छोटी पंक्तियों में समझाइए: क्या करना चाहिए, एंट्री कब, एग्ज़िट कब, रिस्क कितना, किन संकेतों पर आधारित। नियम: कोई नया आँकड़ा, भाव, RSI, Stop Loss या Target मत गढ़िए, सिर्फ़ दिए गए अंक ही दोहराइए, कोई गणना मत कीजिए, Entry/Stop Loss/Target/Support/Resistance/ATR%/Trade Risk% के अंक हू-ब-हू (दो दशमलव तक) ही दोहराइए, ATR% को पूंजी का जोखिम मत बताइए, ATR% और Trade Risk% को एक मत बताइए, Quantity या मुनाफा-नुकसान के अंक मत बताइए, मुनाफे की गारंटी मत दीजिए, अंत में कहिए कि यह सलाह नहीं है।\n"+facts;
   let t=null,j=null;try{const rs=await fetch(WORKER,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});j=await rs.json();t=j.text}catch(e){t=null;j={error:"वर्कर/नेटवर्क से जुड़ नहीं पाया"}}
   let out,err=gemErr(t,j);if(!err&&!gemCheck(t,facts))err="Gemini के जवाब में ऐसे भाव/अंक थे जो Calculation Engine से हू-ब-हू मेल नहीं खाते, इसलिए Gemini का जवाब रद्द किया गया";
